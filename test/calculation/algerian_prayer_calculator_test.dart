@@ -128,14 +128,18 @@ void main() {
       expect(calibrated.isha.difference(baseSchedule.isha).inMinutes, equals(10));
     });
 
-    test('Offset values are clamped within [-15, +15] minutes boundary', () {
-      final offsets = const PrayerOffsets().copyWith(fajr: 30, isha: -25);
-      expect(offsets.fajr, equals(15));
-      expect(offsets.isha, equals(-15));
+    test('Offset values are clamped within [-60, +60] minutes boundary', () {
+      final withinBounds = const PrayerOffsets().copyWith(fajr: 30, isha: -45);
+      expect(withinBounds.fajr, equals(30));
+      expect(withinBounds.isha, equals(-45));
 
-      final fromJsonOffsets = PrayerOffsets.fromJson(const {'fajr': 30, 'isha': -25});
-      expect(fromJsonOffsets.fajr, equals(15));
-      expect(fromJsonOffsets.isha, equals(-15));
+      final clamped = const PrayerOffsets().copyWith(fajr: 90, isha: -75);
+      expect(clamped.fajr, equals(60));
+      expect(clamped.isha, equals(-60));
+
+      final fromJsonOffsets = PrayerOffsets.fromJson(const {'fajr': 90, 'isha': -75});
+      expect(fromJsonOffsets.fajr, equals(60));
+      expect(fromJsonOffsets.isha, equals(-60));
     });
   });
 

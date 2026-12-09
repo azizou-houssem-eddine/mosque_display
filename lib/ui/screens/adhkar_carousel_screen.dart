@@ -157,21 +157,34 @@ class _AdhkarCarouselScreenState extends State<AdhkarCarouselScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<DisplayProvider>();
 
-    return KeyboardListener(
+    return Focus(
       focusNode: _focusNode,
       autofocus: true,
-      onKeyEvent: (event) {
+      onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.goBack ||
-              event.logicalKey == LogicalKeyboardKey.escape ||
-              event.logicalKey == LogicalKeyboardKey.browserBack) {
+          final key = event.logicalKey;
+          if (key == LogicalKeyboardKey.goBack ||
+              key == LogicalKeyboardKey.escape ||
+              key == LogicalKeyboardKey.browserBack) {
             provider.dismissAdhkar();
-          } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-            _goTo((_currentIndex - 1).clamp(0, _items.length - 1));
-          } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-            _goTo((_currentIndex + 1) % _items.length);
+            return KeyEventResult.handled;
+          } else if (key == LogicalKeyboardKey.arrowRight ||
+              key == LogicalKeyboardKey.pageUp ||
+              key == LogicalKeyboardKey.mediaRewind) {
+            if (_items.isNotEmpty) {
+              _goTo((_currentIndex - 1).clamp(0, _items.length - 1));
+            }
+            return KeyEventResult.handled;
+          } else if (key == LogicalKeyboardKey.arrowLeft ||
+              key == LogicalKeyboardKey.pageDown ||
+              key == LogicalKeyboardKey.mediaFastForward) {
+            if (_items.isNotEmpty) {
+              _goTo((_currentIndex + 1) % _items.length);
+            }
+            return KeyEventResult.handled;
           }
         }
+        return KeyEventResult.ignored;
       },
       child: Scaffold(
         backgroundColor: AppTheme.emeraldDeep,
@@ -242,41 +255,80 @@ class _AdhkarCarouselScreenState extends State<AdhkarCarouselScreen> {
                             textDirection: TextDirection.rtl,
                           ),
                           const SizedBox(width: 24),
-                          InkWell(
-                            onTap: () => provider.dismissAdhkar(),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: AppTheme.emeraldMid,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppTheme.goldDim.withValues(alpha: 0.6),
-                                  width: 1,
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.arrow_back_ios_new,
-                                    color: AppTheme.goldPrimary,
-                                    size: 16,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    '◀ ▶ للتنقل  •  رجوع للخروج',
-                                    style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 15,
-                                      color: AppTheme.goldPrimary,
-                                      fontWeight: FontWeight.w600,
+                          Focus(
+                            onKeyEvent: (node, event) {
+                              if (event is KeyDownEvent &&
+                                  (event.logicalKey ==
+                                          LogicalKeyboardKey.select ||
+                                      event.logicalKey ==
+                                          LogicalKeyboardKey.enter ||
+                                      event.logicalKey ==
+                                          LogicalKeyboardKey.numpadEnter ||
+                                      event.logicalKey ==
+                                          LogicalKeyboardKey.space ||
+                                      event.logicalKey ==
+                                          LogicalKeyboardKey.gameButtonA)) {
+                                provider.dismissAdhkar();
+                                return KeyEventResult.handled;
+                              }
+                              return KeyEventResult.ignored;
+                            },
+                            child: Builder(
+                              builder: (chipCtx) {
+                                final focused = Focus.of(chipCtx).hasFocus;
+                                return GestureDetector(
+                                  onTap: () => provider.dismissAdhkar(),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 150),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: focused
+                                          ? AppTheme.emeraldLight
+                                              .withValues(alpha: 0.75)
+                                          : AppTheme.emeraldMid,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: focused
+                                            ? AppTheme.focusBorder
+                                            : AppTheme.goldDim
+                                                .withValues(alpha: 0.6),
+                                        width: focused ? 2.2 : 1,
+                                      ),
+                                      boxShadow: focused
+                                          ? [
+                                              BoxShadow(
+                                                color: AppTheme.goldPrimary
+                                                    .withValues(alpha: 0.55),
+                                                blurRadius: 10,
+                                              ),
+                                            ]
+                                          : null,
                                     ),
-                                    textDirection: TextDirection.rtl,
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_back_ios_new,
+                                          color: AppTheme.goldPrimary,
+                                          size: 16,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          '◀ ▶ للتنقل  •  رجوع للخروج',
+                                          style: TextStyle(
+                                            fontFamily: 'Cairo',
+                                            fontSize: 15,
+                                            color: AppTheme.goldPrimary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                          textDirection: TextDirection.rtl,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           ),
                         ],

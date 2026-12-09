@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'prayer_schedule.dart';
 
-/// Communal calibration offsets (±15 minutes) applied per-prayer.
+/// Communal calibration offsets (±60 minutes) applied per-prayer.
 @immutable
 class PrayerOffsets {
-  static const int minOffsetMinutes = -15;
-  static const int maxOffsetMinutes = 15;
+  static const int minOffsetMinutes = -60;
+  static const int maxOffsetMinutes = 60;
 
   final int fajr;
   final int sunrise;
@@ -22,17 +22,17 @@ class PrayerOffsets {
     this.maghrib = 0,
     this.isha = 0,
   })  : assert(fajr >= minOffsetMinutes && fajr <= maxOffsetMinutes,
-            'Fajr offset out of bounds (-15 to 15)'),
+            'Fajr offset out of bounds (-60 to 60)'),
         assert(sunrise >= minOffsetMinutes && sunrise <= maxOffsetMinutes,
-            'Sunrise offset out of bounds (-15 to 15)'),
+            'Sunrise offset out of bounds (-60 to 60)'),
         assert(dhuhr >= minOffsetMinutes && dhuhr <= maxOffsetMinutes,
-            'Dhuhr offset out of bounds (-15 to 15)'),
+            'Dhuhr offset out of bounds (-60 to 60)'),
         assert(asr >= minOffsetMinutes && asr <= maxOffsetMinutes,
-            'Asr offset out of bounds (-15 to 15)'),
+            'Asr offset out of bounds (-60 to 60)'),
         assert(maghrib >= minOffsetMinutes && maghrib <= maxOffsetMinutes,
-            'Maghrib offset out of bounds (-15 to 15)'),
+            'Maghrib offset out of bounds (-60 to 60)'),
         assert(isha >= minOffsetMinutes && isha <= maxOffsetMinutes,
-            'Isha offset out of bounds (-15 to 15)');
+            'Isha offset out of bounds (-60 to 60)');
 
   const PrayerOffsets.zero()
       : fajr = 0,

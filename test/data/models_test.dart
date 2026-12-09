@@ -66,17 +66,17 @@ void main() {
       expect(adjusted.fajr, equals(10));
       expect(adjusted.isha, equals(-12));
 
-      // Test clamping beyond ±15
-      final clamped = offsets.copyWith(fajr: 30, isha: -40);
-      expect(clamped.fajr, equals(15));
-      expect(clamped.isha, equals(-15));
+      // Test clamping beyond ±60
+      final clamped = offsets.copyWith(fajr: 90, isha: -80);
+      expect(clamped.fajr, equals(60));
+      expect(clamped.isha, equals(-60));
     });
 
     test('Serialization with invalid JSON values clamps safely', () {
       final json = {'fajr': 99, 'isha': -99, 'dhuhr': 5};
       final deserialized = PrayerOffsets.fromJson(json);
-      expect(deserialized.fajr, equals(15));
-      expect(deserialized.isha, equals(-15));
+      expect(deserialized.fajr, equals(60));
+      expect(deserialized.isha, equals(-60));
       expect(deserialized.dhuhr, equals(5));
     });
   });

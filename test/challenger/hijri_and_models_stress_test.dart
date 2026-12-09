@@ -180,22 +180,22 @@ void main() {
       expect(settings.marqueeText, contains('مَن بنى للهِ مسجدًا'));
     });
 
-    test('PrayerOffsets.fromJson clamps out-of-range offsets to [-15, +15]', () {
+    test('PrayerOffsets.fromJson clamps out-of-range offsets to [-60, +60]', () {
       final offsets = PrayerOffsets.fromJson(const {
         'fajr': 100,
-        'sunrise': -50,
-        'dhuhr': 15,
-        'asr': -15,
-        'maghrib': 20,
-        'isha': -20,
+        'sunrise': -90,
+        'dhuhr': 60,
+        'asr': -60,
+        'maghrib': 75,
+        'isha': -75,
       });
 
-      expect(offsets.fajr, equals(15));
-      expect(offsets.sunrise, equals(-15));
-      expect(offsets.dhuhr, equals(15));
-      expect(offsets.asr, equals(-15));
-      expect(offsets.maghrib, equals(15));
-      expect(offsets.isha, equals(-15));
+      expect(offsets.fajr, equals(60));
+      expect(offsets.sunrise, equals(-60));
+      expect(offsets.dhuhr, equals(60));
+      expect(offsets.asr, equals(-60));
+      expect(offsets.maghrib, equals(60));
+      expect(offsets.isha, equals(-60));
     });
 
     test('IqamahDelays.fromJson clamps out-of-range delays per-prayer limits', () {

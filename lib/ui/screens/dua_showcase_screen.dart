@@ -151,6 +151,7 @@ class _DuaShowcaseScreenState extends State<DuaShowcaseScreen> {
         _prevDua();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.space:
+        if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
         _toggleAutoPlay();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.escape:
@@ -323,29 +324,56 @@ class _DuaShowcaseScreenState extends State<DuaShowcaseScreen> {
           final isSelected = _selectedCategory == key;
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: ChoiceChip(
-              label: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 16,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected
-                      ? AppTheme.emeraldDeep
-                      : AppTheme.textPrimary,
-                ),
-              ),
-              selected: isSelected,
-              selectedColor: AppTheme.goldPrimary,
-              backgroundColor: AppTheme.emeraldMid,
-              onSelected: (_) => _filterByCategory(key),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(
-                  color: isSelected
-                      ? AppTheme.goldPrimary
-                      : AppTheme.emeraldLight,
-                ),
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (focused) {
+                if (focused) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (ctx.mounted) {
+                      Scrollable.ensureVisible(
+                        ctx,
+                        alignment: 0.4,
+                        duration: const Duration(milliseconds: 150),
+                        curve: Curves.easeInOut,
+                      );
+                    }
+                  });
+                }
+              },
+              child: Builder(
+                builder: (chipCtx) {
+                  final focused = Focus.of(chipCtx).hasFocus;
+                  return ChoiceChip(
+                    label: Text(
+                      label,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 16,
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.w500,
+                        color: isSelected
+                            ? AppTheme.emeraldDeep
+                            : AppTheme.textPrimary,
+                      ),
+                    ),
+                    selected: isSelected,
+                    selectedColor: AppTheme.goldPrimary,
+                    backgroundColor: AppTheme.emeraldMid,
+                    onSelected: (_) => _filterByCategory(key),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: focused
+                            ? AppTheme.focusBorder
+                            : (isSelected
+                                ? AppTheme.goldPrimary
+                                : AppTheme.emeraldLight),
+                        width: focused ? 2.5 : 1,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           );
@@ -397,37 +425,84 @@ class _DuaShowcaseScreenState extends State<DuaShowcaseScreen> {
                 final isSelected = _currentFontKey == font.key;
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: InkWell(
-                    onTap: () => setState(() => _currentFontKey = font.key),
-                    borderRadius: BorderRadius.circular(8),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.goldPrimary.withValues(alpha: 0.2)
-                            : AppTheme.emeraldMid,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppTheme.goldPrimary
-                              : AppTheme.emeraldLight,
-                          width: isSelected ? 2 : 1,
-                        ),
-                      ),
-                      child: Text(
-                        font.nameAr,
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 14,
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected
-                              ? AppTheme.goldPrimary
-                              : AppTheme.textSecondary,
-                        ),
-                      ),
+                  child: Focus(
+                    onKeyEvent: (node, event) {
+                      if (event is KeyDownEvent &&
+                          (event.logicalKey == LogicalKeyboardKey.select ||
+                              event.logicalKey == LogicalKeyboardKey.enter ||
+                              event.logicalKey ==
+                                  LogicalKeyboardKey.numpadEnter ||
+                              event.logicalKey == LogicalKeyboardKey.space ||
+                              event.logicalKey ==
+                                  LogicalKeyboardKey.gameButtonA)) {
+                        setState(() => _currentFontKey = font.key);
+                        return KeyEventResult.handled;
+                      }
+                      return KeyEventResult.ignored;
+                    },
+                    child: Builder(
+                      builder: (fontCtx) {
+                        final focused = Focus.of(fontCtx).hasFocus;
+                        if (focused) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (fontCtx.mounted) {
+                              Scrollable.ensureVisible(
+                                fontCtx,
+                                alignment: 0.4,
+                                duration: const Duration(milliseconds: 150),
+                                curve: Curves.easeInOut,
+                              );
+                            }
+                          });
+                        }
+                        return GestureDetector(
+                          onTap: () => setState(() => _currentFontKey = font.key),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: focused
+                                  ? AppTheme.goldPrimary.withValues(alpha: 0.3)
+                                  : (isSelected
+                                      ? AppTheme.goldPrimary
+                                          .withValues(alpha: 0.2)
+                                      : AppTheme.emeraldMid),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: focused
+                                    ? AppTheme.focusBorder
+                                    : (isSelected
+                                        ? AppTheme.goldPrimary
+                                        : AppTheme.emeraldLight),
+                                width: focused ? 2.2 : (isSelected ? 2 : 1),
+                              ),
+                              boxShadow: focused
+                                  ? [
+                                      BoxShadow(
+                                        color: AppTheme.goldPrimary
+                                            .withValues(alpha: 0.55),
+                                        blurRadius: 10,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              font.nameAr,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 14,
+                                fontWeight: isSelected || focused
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: isSelected || focused
+                                    ? AppTheme.goldPrimary
+                                    : AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 );
@@ -597,7 +672,6 @@ class _DuaShowcaseScreenState extends State<DuaShowcaseScreen> {
           children: [
             // Next button (RTL forward)
             ElevatedButton.icon(
-              autofocus: true,
               icon: const Icon(Icons.arrow_back),
               label: const Text(
                 'التالي',

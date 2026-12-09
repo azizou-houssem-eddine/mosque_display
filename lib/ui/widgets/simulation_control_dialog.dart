@@ -23,7 +23,6 @@ class SimulationControlDialog extends StatelessWidget {
     final provider = context.watch<DisplayProvider>();
 
     return Focus(
-      autofocus: true,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             (event.logicalKey == LogicalKeyboardKey.escape ||
@@ -149,6 +148,7 @@ class SimulationControlDialog extends StatelessWidget {
                 children: [
                   // Standard mode
                   _SimButton(
+                    autofocus: true,
                     label: 'الوضع القياسي (الشاشة الرئيسية)',
                     icon: Icons.dashboard,
                     isSelected:
@@ -434,12 +434,14 @@ class _SimButton extends StatefulWidget {
   final String label;
   final IconData? icon;
   final bool isSelected;
+  final bool autofocus;
   final VoidCallback onTap;
 
   const _SimButton({
     required this.label,
     this.icon,
     this.isSelected = false,
+    this.autofocus = false,
     required this.onTap,
   });
 
@@ -450,61 +452,91 @@ class _SimButton extends StatefulWidget {
 class _SimButtonState extends State<_SimButton> {
   bool _isFocused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFocused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final active = widget.isSelected || _isFocused;
-    return InkWell(
-      onTap: widget.onTap,
-      onFocusChange: (f) => setState(() => _isFocused = f),
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: active
-              ? AppTheme.goldPrimary.withValues(alpha: _isFocused ? 0.35 : 0.25)
-              : AppTheme.emeraldMid,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: _isFocused
-                ? AppTheme.focusBorder
-                : (widget.isSelected ? AppTheme.goldPrimary : AppTheme.emeraldLight),
-            width: _isFocused ? 2.5 : (widget.isSelected ? 2 : 1),
-          ),
-          boxShadow: _isFocused
-              ? [
-                  BoxShadow(
-                    color: AppTheme.goldPrimary.withValues(alpha: 0.55),
-                    blurRadius: 12,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                widget.label,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 16,
-                  fontWeight: active ? FontWeight.bold : FontWeight.w500,
-                  color: active ? AppTheme.goldPrimary : AppTheme.textPrimary,
-                ),
-                textDirection: TextDirection.rtl,
-              ),
+    return Focus(
+      autofocus: widget.autofocus,
+      onFocusChange: (f) {
+        setState(() => _isFocused = f);
+        if (f) _ensureVisible();
+      },
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            (event.logicalKey == LogicalKeyboardKey.select ||
+                event.logicalKey == LogicalKeyboardKey.enter ||
+                event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+                event.logicalKey == LogicalKeyboardKey.space ||
+                event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
+          widget.onTap();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: active
+                ? AppTheme.goldPrimary.withValues(alpha: _isFocused ? 0.35 : 0.25)
+                : AppTheme.emeraldMid,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _isFocused
+                  ? AppTheme.focusBorder
+                  : (widget.isSelected ? AppTheme.goldPrimary : AppTheme.emeraldLight),
+              width: _isFocused ? 2.5 : (widget.isSelected ? 2 : 1),
             ),
-            if (widget.icon != null) ...[
-              const SizedBox(width: 8),
-              Icon(
-                widget.icon,
-                size: 20,
-                color: active ? AppTheme.goldPrimary : AppTheme.goldDim,
+            boxShadow: _isFocused
+                ? [
+                    BoxShadow(
+                      color: AppTheme.goldPrimary.withValues(alpha: 0.55),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 16,
+                    fontWeight: active ? FontWeight.bold : FontWeight.w500,
+                    color: active ? AppTheme.goldPrimary : AppTheme.textPrimary,
+                  ),
+                  textDirection: TextDirection.rtl,
+                ),
               ),
+              if (widget.icon != null) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  widget.icon,
+                  size: 20,
+                  color: active ? AppTheme.goldPrimary : AppTheme.goldDim,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

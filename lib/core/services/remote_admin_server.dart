@@ -874,31 +874,31 @@ footer {
     </div>
 
     <div class="card">
-      <h2>⏱️ معايرة أوقات الصلاة بالدقائق (Offsets)</h2>
+      <h2>⏱️ معايرة أوقات الصلاة بالدقائق (Offsets ±60)</h2>
       <div class="row">
         <div class="form-group">
           <label>الفجر:</label>
-          <input type="number" id="offFajr" min="-15" max="15">
+          <input type="number" id="offFajr" min="-60" max="60">
         </div>
         <div class="form-group">
           <label>الشروق:</label>
-          <input type="number" id="offSunrise" min="-15" max="15">
+          <input type="number" id="offSunrise" min="-60" max="60">
         </div>
         <div class="form-group">
           <label>الظهر:</label>
-          <input type="number" id="offDhuhr" min="-15" max="15">
+          <input type="number" id="offDhuhr" min="-60" max="60">
         </div>
         <div class="form-group">
           <label>العصر:</label>
-          <input type="number" id="offAsr" min="-15" max="15">
+          <input type="number" id="offAsr" min="-60" max="60">
         </div>
         <div class="form-group">
           <label>المغرب:</label>
-          <input type="number" id="offMaghrib" min="-15" max="15">
+          <input type="number" id="offMaghrib" min="-60" max="60">
         </div>
         <div class="form-group">
           <label>العشاء:</label>
-          <input type="number" id="offIsha" min="-15" max="15">
+          <input type="number" id="offIsha" min="-60" max="60">
         </div>
       </div>
     </div>

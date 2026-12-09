@@ -59,7 +59,6 @@ class _QrPairingDialogState extends State<QrPairingDialog> {
     final qrSize = scale.scale(220, min: 160, max: 320);
 
     return Focus(
-      autofocus: true,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             (event.logicalKey == LogicalKeyboardKey.escape ||
@@ -357,6 +356,7 @@ class _QrPairingDialogState extends State<QrPairingDialog> {
                         },
                       ),
                     ElevatedButton(
+                      autofocus: true,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: themePalette.goldPrimary,
                         foregroundColor: themePalette.bgDeep,

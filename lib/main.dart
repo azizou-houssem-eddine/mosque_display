@@ -70,6 +70,16 @@ class MosqueDisplayApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: AppTheme.theme,
+      builder: (context, child) {
+        return Shortcuts(
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
+          },
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const MainDashboardScreen(),
     );
   }

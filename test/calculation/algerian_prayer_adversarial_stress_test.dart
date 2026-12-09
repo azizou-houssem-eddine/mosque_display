@@ -289,39 +289,39 @@ void main() {
     });
 
     test('Direct constructor assertions reject out-of-boundary offsets', () {
-      expect(() => PrayerOffsets(fajr: 16), throwsA(isA<AssertionError>()));
-      expect(() => PrayerOffsets(fajr: -16), throwsA(isA<AssertionError>()));
-      expect(() => PrayerOffsets(sunrise: 20), throwsA(isA<AssertionError>()));
-      expect(() => PrayerOffsets(dhuhr: -25), throwsA(isA<AssertionError>()));
+      expect(() => PrayerOffsets(fajr: 61), throwsA(isA<AssertionError>()));
+      expect(() => PrayerOffsets(fajr: -61), throwsA(isA<AssertionError>()));
+      expect(() => PrayerOffsets(sunrise: 70), throwsA(isA<AssertionError>()));
+      expect(() => PrayerOffsets(dhuhr: -75), throwsA(isA<AssertionError>()));
       expect(() => PrayerOffsets(asr: 99), throwsA(isA<AssertionError>()));
       expect(() => PrayerOffsets(maghrib: -100), throwsA(isA<AssertionError>()));
-      expect(() => PrayerOffsets(isha: 16), throwsA(isA<AssertionError>()));
+      expect(() => PrayerOffsets(isha: 61), throwsA(isA<AssertionError>()));
     });
 
     test('fromJson defensively clamps out-of-boundary values without throwing', () {
       final jsonMap = {
         'fajr': 999,
         'sunrise': -500,
-        'dhuhr': 16,
-        'asr': -16,
-        'maghrib': 42,
-        'isha': -42,
+        'dhuhr': 61,
+        'asr': -61,
+        'maghrib': 90,
+        'isha': -90,
       };
 
       final offsets = PrayerOffsets.fromJson(jsonMap);
-      expect(offsets.fajr, equals(15));
-      expect(offsets.sunrise, equals(-15));
-      expect(offsets.dhuhr, equals(15));
-      expect(offsets.asr, equals(-15));
-      expect(offsets.maghrib, equals(15));
-      expect(offsets.isha, equals(-15));
+      expect(offsets.fajr, equals(60));
+      expect(offsets.sunrise, equals(-60));
+      expect(offsets.dhuhr, equals(60));
+      expect(offsets.asr, equals(-60));
+      expect(offsets.maghrib, equals(60));
+      expect(offsets.isha, equals(-60));
     });
 
     test('copyWith defensively clamps out-of-boundary values without throwing', () {
       const offsets = PrayerOffsets();
-      final updated = offsets.copyWith(fajr: 50, isha: -50);
-      expect(updated.fajr, equals(15));
-      expect(updated.isha, equals(-15));
+      final updated = offsets.copyWith(fajr: 90, isha: -90);
+      expect(updated.fajr, equals(60));
+      expect(updated.isha, equals(-60));
     });
   });
 

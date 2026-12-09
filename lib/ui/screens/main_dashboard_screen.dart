@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'dart:async';
 import '../../core/theme/app_theme.dart';
 import '../../core/providers/display_provider.dart';
+import '../../core/services/tv_input_bridge.dart';
 import '../../data/models/prayer_schedule.dart';
 import '../../data/models/wilaya.dart';
 import '../../domain/occasions/islamic_occasions_engine.dart';
@@ -46,6 +47,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           currentState == DisplayState.adhanAlert ||
           currentState == DisplayState.iqamahCountdown ||
           currentState == DisplayState.jumuahKhutbah) {
+        TvInputBridge.closeIfOpen();
         if (Navigator.of(context).canPop()) {
           Navigator.of(context).popUntil((route) => route.isFirst);
         }
@@ -433,34 +435,83 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               ),
                               if (provider.isSimulationActive) ...[
                                 const SizedBox(width: 8),
-                                InkWell(
-                                  onTap: () => _openSimulationDialog(context),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber.withValues(alpha: 0.25),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: AppTheme.goldPrimary, width: 1),
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.bolt,
-                                            color: AppTheme.goldPrimary, size: 16),
-                                        SizedBox(width: 4),
-                                        Text(
-                                          'محاكاة نشطة (T)',
-                                          style: TextStyle(
-                                            fontFamily: 'Cairo',
-                                            fontSize: 13,
-                                            color: AppTheme.goldPrimary,
-                                            fontWeight: FontWeight.bold,
+                                Focus(
+                                  onKeyEvent: (node, event) {
+                                    if (event is KeyDownEvent &&
+                                        (event.logicalKey ==
+                                                LogicalKeyboardKey.select ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey.enter ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey
+                                                    .numpadEnter ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey.space ||
+                                            event.logicalKey ==
+                                                LogicalKeyboardKey
+                                                    .gameButtonA)) {
+                                      _openSimulationDialog(context);
+                                      return KeyEventResult.handled;
+                                    }
+                                    return KeyEventResult.ignored;
+                                  },
+                                  child: Builder(
+                                    builder: (badgeCtx) {
+                                      final focused = Focus.of(badgeCtx).hasFocus;
+                                      return GestureDetector(
+                                        onTap: () =>
+                                            _openSimulationDialog(context),
+                                        child: AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 150),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: focused
+                                                ? AppTheme.goldPrimary
+                                                    .withValues(alpha: 0.35)
+                                                : Colors.amber
+                                                    .withValues(alpha: 0.25),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                            border: Border.all(
+                                              color: focused
+                                                  ? AppTheme.focusBorder
+                                                  : AppTheme.goldPrimary,
+                                              width: focused ? 2.2 : 1,
+                                            ),
+                                            boxShadow: focused
+                                                ? [
+                                                    BoxShadow(
+                                                      color: AppTheme.goldPrimary
+                                                          .withValues(
+                                                              alpha: 0.55),
+                                                      blurRadius: 10,
+                                                    ),
+                                                  ]
+                                                : null,
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.bolt,
+                                                  color: AppTheme.goldPrimary,
+                                                  size: 16),
+                                              SizedBox(width: 4),
+                                              Text(
+                                                'محاكاة نشطة (T)',
+                                                style: TextStyle(
+                                                  fontFamily: 'Cairo',
+                                                  fontSize: 13,
+                                                  color: AppTheme.goldPrimary,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ],

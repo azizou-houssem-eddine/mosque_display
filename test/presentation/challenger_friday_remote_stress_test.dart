@@ -301,6 +301,9 @@ void main() {
       );
       await provider.init();
 
+      // Force Friday occasion for consistent Friday test
+      await provider.simulateOccasion(OccasionType.friday);
+
       final schedule = provider.todaySchedule;
       expect(schedule, isNotNull);
 
@@ -309,9 +312,6 @@ void main() {
       final iqamahTime = pTime.add(Duration(minutes: jumuahDelay));
       final blackoutTime = iqamahTime.add(const Duration(minutes: 15));
       final adhkarTime = blackoutTime.add(const Duration(minutes: 10));
-
-      // Force Friday occasion for consistent Friday test
-      await provider.simulateOccasion(OccasionType.friday);
 
       // Boundary 1: 31s before Adhan -> Standard
       provider.recoverWallClockState(pTime.subtract(const Duration(seconds: 31)));
@@ -385,14 +385,17 @@ void main() {
       expect(provider.displayState, equals(DisplayState.jumuahKhutbah));
 
       // Case B: Reset simulation back to real world
-      // Probe: If targetTime is a Wednesday Dhuhr, but provider is on Friday host clock,
-      // recoverWallClockState evaluates `isFriday` from host effectiveDate rather than targetTime!
+      await provider.resetSimulation();
       final wednesdayDate = DateTime(2026, 11, 4, midwayKhutbah.hour, midwayKhutbah.minute, midwayKhutbah.second);
       provider.recoverWallClockState(wednesdayDate);
 
       // On a Wednesday, Dhuhr should recover into iqamahCountdown, NOT jumuahKhutbah!
-      // This test fails until line 282 is fixed: `final isJumuah = ((now.weekday == DateTime.friday || isFriday) && prayer == Prayer.dhuhr);`
       expect(provider.displayState, equals(DisplayState.iqamahCountdown));
+
+      // Case C: Explicit Friday targetTime with no active simulation recovers into Jumuah Khutbah
+      final fridayDate = DateTime(2026, 11, 6, midwayKhutbah.hour, midwayKhutbah.minute, midwayKhutbah.second);
+      provider.recoverWallClockState(fridayDate);
+      expect(provider.displayState, equals(DisplayState.jumuahKhutbah));
 
       provider.dispose();
     });

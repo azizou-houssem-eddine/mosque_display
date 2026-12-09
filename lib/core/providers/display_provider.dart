@@ -25,6 +25,7 @@ enum DisplayState {
 /// settings, and Hijri date.
 class DisplayProvider extends ChangeNotifier {
   final IPrayerRepository _prayerRepo;
+  final DateTime Function() _clock;
 
   // ── Remote Administration Server ───────────────────────────────────────────
   RemoteAdminServer? _remoteAdminServer;
@@ -32,6 +33,8 @@ class DisplayProvider extends ChangeNotifier {
   // ── State ──────────────────────────────────────────────────────────────────
   MosqueSettings _settings;
   PrayerSchedule? _todaySchedule;
+  DateTime? _loadedScheduleDate;
+  bool _isReloadingForDateChange = false;
   Commune? _activeCommune;
   DisplayState _displayState = DisplayState.standard;
   Prayer? _activePrayer;
@@ -58,7 +61,9 @@ class DisplayProvider extends ChangeNotifier {
   DisplayProvider({
     required IPrayerRepository prayerRepo,
     MosqueSettings? initialSettings,
+    DateTime Function()? clock,
   })  : _prayerRepo = prayerRepo,
+        _clock = clock ?? DateTime.now,
         _settings = initialSettings ?? const MosqueSettings();
 
   // ── Getters ────────────────────────────────────────────────────────────────
@@ -91,28 +96,20 @@ class DisplayProvider extends ChangeNotifier {
   int? get remoteAdminPort => _remoteAdminServer?.activePort;
   bool get isRemoteAdminRunning => _remoteAdminServer?.isRunning ?? false;
 
-  /// Effective date-time currently active, normalized to Algerian National Time (UTC+1).
+  /// Effective date-time currently active, using the device's local wall-clock time.
+  /// Using local time avoids ±1h+ shifts on offline Android TV boxes whose system
+  /// timezone differs from UTC+1 after manual clock configuration.
   /// When simulation is active, anchors to the simulated representative time
   /// and ticks synchronously second-by-second for live TV inspection.
   DateTime get effectiveDate {
     if (_simulatedDate != null) {
       final base = _simulatedAnchorTime ?? _simulatedDate!;
       final elapsed = _simulationStartedAt != null
-          ? DateTime.now().difference(_simulationStartedAt!)
+          ? _clock().difference(_simulationStartedAt!)
           : Duration.zero;
       return base.add(elapsed);
     }
-    final algeriaUtc = DateTime.now().toUtc().add(const Duration(hours: 1));
-    return DateTime(
-      algeriaUtc.year,
-      algeriaUtc.month,
-      algeriaUtc.day,
-      algeriaUtc.hour,
-      algeriaUtc.minute,
-      algeriaUtc.second,
-      algeriaUtc.millisecond,
-      algeriaUtc.microsecond,
-    );
+    return _clock();
   }
 
   OccasionType? get activeSimulatedOccasion => _activeSimulatedOccasion;
@@ -287,7 +284,11 @@ class DisplayProvider extends ChangeNotifier {
         scheduleTime.minute,
         scheduleTime.second,
       );
-      final isJumuah = (targetTime != null ? targetTime.weekday == DateTime.friday : isFriday) && prayer == Prayer.dhuhr;
+      final isJumuah = (targetTime != null
+              ? (targetTime.weekday == DateTime.friday ||
+                  _activeSimulatedOccasion == OccasionType.friday)
+              : isFriday) &&
+          prayer == Prayer.dhuhr;
       final delayMinutes = _settings.iqamahDelays.getDelayFor(prayer, isFriday: isJumuah);
       final iqamahTime = pTime.add(Duration(minutes: delayMinutes));
       final blackoutTime = iqamahTime.add(Duration(minutes: _settings.blackoutDurationMinutes));
@@ -357,6 +358,7 @@ class DisplayProvider extends ChangeNotifier {
         date: now,
         offsets: _settings.offsets,
       );
+      _loadedScheduleDate = DateTime(now.year, now.month, now.day);
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -379,10 +381,18 @@ class DisplayProvider extends ChangeNotifier {
   // ── Tick (called by timer, once per second) ────────────────────────────────
   void tick() {
     final now = effectiveDate;
-    // Midnight crossover — reload schedule
-    if (now.hour == 0 && now.minute == 0 && now.second == 0) {
-      _loadTodaySchedule();
-      _refreshHijriDate();
+    // Calendar date change (midnight crossover, skipped :00 tick, or offline clock fix)
+    if (_loadedScheduleDate != null &&
+        (_loadedScheduleDate!.year != now.year ||
+            _loadedScheduleDate!.month != now.month ||
+            _loadedScheduleDate!.day != now.day) &&
+        !_isReloadingForDateChange) {
+      _isReloadingForDateChange = true;
+      _dismissedPrayer = null;
+      _loadTodaySchedule().whenComplete(() {
+        _isReloadingForDateChange = false;
+        _refreshHijriDate();
+      });
     }
     _evaluateStateTransitions(now);
     notifyListeners();
@@ -779,7 +789,7 @@ class DisplayProvider extends ChangeNotifier {
     final repDate = customDateTime ?? IslamicOccasionsEngine.getRepresentativeDate(type);
     _simulatedDate = repDate;
     _simulatedAnchorTime = repDate;
-    _simulationStartedAt = DateTime.now();
+    _simulationStartedAt = _clock();
     _displayState = DisplayState.standard;
     _activePrayer = null;
     await _loadTodaySchedule();

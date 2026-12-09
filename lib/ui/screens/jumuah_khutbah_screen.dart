@@ -46,25 +46,31 @@ class _JumuahKhutbahScreenState extends State<JumuahKhutbahScreen> {
       approximateIqamahText = 'موعد الإقامة التقريبي: $h:$m (بعد انتهاء الخطبة)';
     }
 
-    return KeyboardListener(
+    return Focus(
       focusNode: _focusNode,
       autofocus: true,
-      onKeyEvent: (event) {
+      onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.escape ||
-              event.logicalKey == LogicalKeyboardKey.goBack ||
-              event.logicalKey == LogicalKeyboardKey.browserBack ||
-              event.logicalKey == LogicalKeyboardKey.keyT ||
-              event.logicalKey == LogicalKeyboardKey.keyS) {
+          final key = event.logicalKey;
+          if (key == LogicalKeyboardKey.escape ||
+              key == LogicalKeyboardKey.goBack ||
+              key == LogicalKeyboardKey.browserBack ||
+              key == LogicalKeyboardKey.keyT ||
+              key == LogicalKeyboardKey.keyS) {
             provider.dismissActiveState();
-          } else if (event.logicalKey == LogicalKeyboardKey.enter ||
-              event.logicalKey == LogicalKeyboardKey.numpadEnter ||
-              event.logicalKey == LogicalKeyboardKey.select ||
-              event.logicalKey == LogicalKeyboardKey.space ||
-              event.logicalKey == LogicalKeyboardKey.gameButtonA) {
+            return KeyEventResult.handled;
+          }
+          if (node.hasPrimaryFocus &&
+              (key == LogicalKeyboardKey.enter ||
+                  key == LogicalKeyboardKey.numpadEnter ||
+                  key == LogicalKeyboardKey.select ||
+                  key == LogicalKeyboardKey.space ||
+                  key == LogicalKeyboardKey.gameButtonA)) {
             provider.enterBlackout();
+            return KeyEventResult.handled;
           }
         }
+        return KeyEventResult.ignored;
       },
       child: Scaffold(
         backgroundColor: Colors.black,

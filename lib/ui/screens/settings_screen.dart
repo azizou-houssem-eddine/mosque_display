@@ -12,7 +12,9 @@ import '../../data/models/wilaya.dart';
 import '../../domain/calculation/hijri_calculator.dart';
 import '../../data/repositories/settings_repository.dart';
 import 'dua_showcase_screen.dart';
+import '../../core/services/tv_input_bridge.dart';
 import '../widgets/simulation_control_dialog.dart';
+import '../widgets/tv_text_field.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../widgets/qr_pairing_dialog.dart';
 
@@ -45,6 +47,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ];
 
   @override
+  void dispose() {
+    TvInputBridge.closeIfOpen();
+    super.dispose();
+  }
+
+  void _returnFocusFromEditable(FocusNode currentFocus) {
+    for (final ancestor in currentFocus.ancestors) {
+      if (ancestor.debugLabel == 'tv_input_wrapper' && ancestor.canRequestFocus) {
+        ancestor.requestFocus();
+        return;
+      }
+    }
+    currentFocus.unfocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<DisplayProvider>();
     final themePalette = AppTheme.getThemePalette(provider.settings.colorTheme);
@@ -57,7 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (currentFocus != null &&
             (currentFocus.context?.widget is EditableText ||
              currentFocus.context?.findAncestorWidgetOfExactType<EditableText>() != null)) {
-          currentFocus.unfocus();
+          _returnFocusFromEditable(currentFocus);
           return;
         }
         if (_selectedPage == 0 && _wilayaPageKey.currentState?.canHandleBack == true) {
@@ -76,7 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (currentFocus != null &&
                 (currentFocus.context?.widget is EditableText ||
                  currentFocus.context?.findAncestorWidgetOfExactType<EditableText>() != null)) {
-              currentFocus.unfocus();
+              _returnFocusFromEditable(currentFocus);
               return KeyEventResult.handled;
             }
             if (_selectedPage == 0 && _wilayaPageKey.currentState?.canHandleBack == true) {
@@ -187,20 +205,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final provider = context.watch<DisplayProvider>();
     final settings = provider.settings;
 
+    final pages = <Widget>[
+      _WilayaPage(key: _wilayaPageKey, settings: settings),
+      _PrayerOffsetsPage(settings: settings),
+      _WatchFaceDesignPage(settings: settings),
+      _FontsAndDuaPage(settings: settings),
+      _IqamahPage(settings: settings),
+      _BlackoutPage(settings: settings),
+      _HijriPage(settings: settings),
+      _MosqueInfoPage(settings: settings),
+      _PinPage(settings: settings),
+      const _SimulationPage(),
+      _RemoteAdminPage(settings: settings),
+    ];
+
     return IndexedStack(
       index: _selectedPage,
       children: [
-        _WilayaPage(key: _wilayaPageKey, settings: settings),
-        _PrayerOffsetsPage(settings: settings),
-        _WatchFaceDesignPage(settings: settings),
-        _FontsAndDuaPage(settings: settings),
-        _IqamahPage(settings: settings),
-        _BlackoutPage(settings: settings),
-        _HijriPage(settings: settings),
-        _MosqueInfoPage(settings: settings),
-        _PinPage(settings: settings),
-        const _SimulationPage(),
-        _RemoteAdminPage(settings: settings),
+        for (int i = 0; i < pages.length; i++)
+          ExcludeFocus(
+            excluding: _selectedPage != i,
+            child: FocusTraversalGroup(child: pages[i]),
+          ),
       ],
     );
   }
@@ -227,10 +253,27 @@ class _WilayaPageState extends State<_WilayaPage> {
 
   void handleBack() {
     if (_viewMode == 1) {
-      setState(() {
-        _viewMode = 0;
-      });
+      _setViewMode(0);
     }
+  }
+
+  void _setViewMode(int mode) {
+    if (!mounted) return;
+    setState(() => _viewMode = mode);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final primary = FocusManager.instance.primaryFocus;
+      if (primary == null ||
+          primary.context == null ||
+          primary is FocusScopeNode) {
+        final ctx = _listRootFocusNode.context;
+        if (ctx != null) {
+          FocusTraversalGroup.of(ctx)
+              .findFirstFocus(_listRootFocusNode)
+              ?.requestFocus();
+        }
+      }
+    });
   }
 
   String _wilayaQuery = '';
@@ -239,6 +282,8 @@ class _WilayaPageState extends State<_WilayaPage> {
   late final TextEditingController _communeCtrl;
   late final FocusNode _wilayaFocusNode;
   late final FocusNode _communeFocusNode;
+  final FocusNode _listRootFocusNode =
+      FocusNode(canRequestFocus: false, skipTraversal: true);
 
   @override
   void initState() {
@@ -247,38 +292,6 @@ class _WilayaPageState extends State<_WilayaPage> {
     _communeCtrl = TextEditingController();
     _wilayaFocusNode = FocusNode();
     _communeFocusNode = FocusNode();
-
-    _wilayaFocusNode.onKeyEvent = (node, event) {
-      if (event is KeyDownEvent) {
-        if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-          node.nextFocus();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
-            event.logicalKey == LogicalKeyboardKey.escape ||
-            event.logicalKey == LogicalKeyboardKey.goBack) {
-          node.unfocus();
-          return KeyEventResult.handled;
-        }
-      }
-      return KeyEventResult.ignored;
-    };
-
-    _communeFocusNode.onKeyEvent = (node, event) {
-      if (event is KeyDownEvent) {
-        if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-          node.nextFocus();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
-            event.logicalKey == LogicalKeyboardKey.escape ||
-            event.logicalKey == LogicalKeyboardKey.goBack) {
-          node.unfocus();
-          return KeyEventResult.handled;
-        }
-      }
-      return KeyEventResult.ignored;
-    };
 
     _activeWilayaCode = widget.settings.selectedWilayaCode;
     _fetchCommunes(widget.settings.selectedWilayaCode);
@@ -290,6 +303,7 @@ class _WilayaPageState extends State<_WilayaPage> {
     _communeCtrl.dispose();
     _wilayaFocusNode.dispose();
     _communeFocusNode.dispose();
+    _listRootFocusNode.dispose();
     super.dispose();
   }
 
@@ -344,7 +358,7 @@ class _WilayaPageState extends State<_WilayaPage> {
                       child: _TabButton(
                         label: '1. الولايات (58)',
                         isActive: _viewMode == 0,
-                        onTap: () => setState(() => _viewMode = 0),
+                        onTap: () => _setViewMode(0),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -356,7 +370,7 @@ class _WilayaPageState extends State<_WilayaPage> {
                           if (_communes.isEmpty) {
                             _fetchCommunes(currentWilaya.code);
                           }
-                          setState(() => _viewMode = 1);
+                          _setViewMode(1);
                         },
                       ),
                     ),
@@ -394,9 +408,14 @@ class _WilayaPageState extends State<_WilayaPage> {
 
           // Main View Content
           Expanded(
-            child: _viewMode == 0
-                ? _buildWilayasList()
-                : _buildCommunesList(currentWilaya),
+            child: Focus(
+              focusNode: _listRootFocusNode,
+              canRequestFocus: false,
+              skipTraversal: true,
+              child: _viewMode == 0
+                  ? _buildWilayasList()
+                  : _buildCommunesList(currentWilaya),
+            ),
           ),
         ],
       ),
@@ -415,49 +434,23 @@ class _WilayaPageState extends State<_WilayaPage> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
+          child: TvTextField(
             controller: _wilayaCtrl,
             focusNode: _wilayaFocusNode,
+            dialogLabel: 'بحث في الولايات',
+            hintText: 'بحث في الولايات بالاسم أو الرقم (مثال: وهران، سطيف، 16)...',
             textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _wilayaFocusNode.unfocus(),
-            onTapOutside: (_) => _wilayaFocusNode.unfocus(),
-            enableInteractiveSelection: true,
             onChanged: (v) => setState(() => _wilayaQuery = v.trim()),
-            textDirection: TextDirection.rtl,
-            style: const TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 20,
-              color: AppTheme.textPrimary,
-            ),
-            decoration: InputDecoration(
-              hintText: 'بحث في الولايات بالاسم أو الرقم (مثال: وهران، سطيف، 16)...',
-              hintStyle: const TextStyle(
-                fontFamily: 'Cairo',
-                color: AppTheme.textSecondary,
-                fontSize: 18,
-              ),
-              prefixIcon: const Icon(Icons.search, color: AppTheme.goldPrimary),
-              suffixIcon: _wilayaQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, color: AppTheme.goldDim),
-                      onPressed: () {
-                        _wilayaCtrl.clear();
-                        setState(() => _wilayaQuery = '');
-                      },
-                    )
-                  : null,
-              filled: true,
-              fillColor: AppTheme.emeraldMid,
-              enabledBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: AppTheme.emeraldLight, width: 1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: const BorderSide(color: AppTheme.goldPrimary, width: 2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            ),
+            prefixIcon: const Icon(Icons.search, color: AppTheme.goldPrimary),
+            suffixIcon: _wilayaQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear, color: AppTheme.goldDim),
+                    onPressed: () {
+                      _wilayaCtrl.clear();
+                      setState(() => _wilayaQuery = '');
+                    },
+                  )
+                : null,
           ),
         ),
         Expanded(
@@ -489,7 +482,7 @@ class _WilayaPageState extends State<_WilayaPage> {
                         await context.read<DisplayProvider>().updateSettings(newSettings);
                         await SettingsRepository.save(newSettings);
                         await _fetchCommunes(w.code);
-                        setState(() => _viewMode = 1);
+                        _setViewMode(1);
                       },
                       leading: isSelected
                           ? const Row(
@@ -571,53 +564,27 @@ class _WilayaPageState extends State<_WilayaPage> {
             children: [
               _SettingsButton(
                 label: '← العودة لقائمة الولايات',
-                onTap: () => setState(() => _viewMode = 0),
+                onTap: () => _setViewMode(0),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: TextField(
+                child: TvTextField(
                   controller: _communeCtrl,
                   focusNode: _communeFocusNode,
+                  dialogLabel: 'بحث في بلديات ${currentWilaya.nameAr}',
+                  hintText: 'بحث في بلديات ودوائر ${currentWilaya.nameAr}...',
                   textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _communeFocusNode.unfocus(),
-                  onTapOutside: (_) => _communeFocusNode.unfocus(),
-                  enableInteractiveSelection: true,
                   onChanged: (v) => setState(() => _communeQuery = v.trim()),
-                  textDirection: TextDirection.rtl,
-                  style: const TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 20,
-                    color: AppTheme.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'بحث في بلديات ودوائر ${currentWilaya.nameAr}...',
-                    hintStyle: const TextStyle(
-                      fontFamily: 'Cairo',
-                      color: AppTheme.textSecondary,
-                      fontSize: 18,
-                    ),
-                    prefixIcon: const Icon(Icons.search, color: AppTheme.goldPrimary),
-                    suffixIcon: _communeQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, color: AppTheme.goldDim),
-                            onPressed: () {
-                              _communeCtrl.clear();
-                              setState(() => _communeQuery = '');
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: AppTheme.emeraldMid,
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(color: AppTheme.emeraldLight, width: 1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: const BorderSide(color: AppTheme.goldPrimary, width: 2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
+                  prefixIcon: const Icon(Icons.search, color: AppTheme.goldPrimary),
+                  suffixIcon: _communeQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, color: AppTheme.goldDim),
+                          onPressed: () {
+                            _communeCtrl.clear();
+                            setState(() => _communeQuery = '');
+                          },
+                        )
+                      : null,
                 ),
               ),
             ],
@@ -921,7 +888,7 @@ class _FontsAndDuaPage extends StatelessWidget {
   }
 }
 
-// ── Per-Prayer Calibration Offsets (±15 min) ──────────────────────────────────
+// ── Per-Prayer Calibration Offsets (±60 min) ──────────────────────────────────
 
 class _PrayerOffsetsPage extends StatelessWidget {
   final MosqueSettings settings;
@@ -960,7 +927,7 @@ class _PrayerOffsetsPage extends StatelessWidget {
         : (maghribOffset > 0 ? '+$maghribOffset د' : '$maghribOffset د');
 
     return _PageWrapper(
-      title: 'معايرة المواقيت يدوياً (تعديل الدقائق ±15)',
+      title: 'معايرة المواقيت يدوياً (تعديل الدقائق ±60)',
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
@@ -1841,7 +1808,7 @@ class _PinPageState extends State<_PinPage> {
     return _PageWrapper(
       title: 'رمز الأمان (PIN)',
       child: Focus(
-        autofocus: true,
+        autofocus: false,
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent) {
             final key = event.logicalKey;
@@ -2017,6 +1984,19 @@ class _NumpadKey extends StatefulWidget {
 class _NumpadKeyState extends State<_NumpadKey> {
   bool _focused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final bg = widget.isSave
@@ -2027,7 +2007,10 @@ class _NumpadKeyState extends State<_NumpadKey> {
         : (_focused ? AppTheme.goldPrimary : AppTheme.textPrimary);
 
     return Focus(
-      onFocusChange: (f) => setState(() => _focused = f),
+      onFocusChange: (f) {
+        setState(() => _focused = f);
+        if (f) _ensureVisible();
+      },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             (event.logicalKey == LogicalKeyboardKey.select ||
@@ -2041,6 +2024,7 @@ class _NumpadKeyState extends State<_NumpadKey> {
         return KeyEventResult.ignored;
       },
       child: InkWell(
+        canRequestFocus: false,
         onTap: widget.onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
@@ -2169,16 +2153,29 @@ class _NumberStepperState extends State<_NumberStepper> {
       },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+          final key = event.logicalKey;
+          if (key == LogicalKeyboardKey.arrowLeft) {
             if (widget.value > widget.min) {
               widget.onChanged(widget.value - 1);
-              return KeyEventResult.handled;
             }
-          } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+            return KeyEventResult.handled;
+          } else if (key == LogicalKeyboardKey.arrowRight) {
             if (widget.value < widget.max) {
               widget.onChanged(widget.value + 1);
               return KeyEventResult.handled;
             }
+          } else if (key == LogicalKeyboardKey.numpadSubtract ||
+              key == LogicalKeyboardKey.minus) {
+            if (widget.value > widget.min) {
+              widget.onChanged(widget.value - 1);
+            }
+            return KeyEventResult.handled;
+          } else if (key == LogicalKeyboardKey.numpadAdd ||
+              key == LogicalKeyboardKey.equal) {
+            if (widget.value < widget.max) {
+              widget.onChanged(widget.value + 1);
+            }
+            return KeyEventResult.handled;
           }
         }
         return KeyEventResult.ignored;
@@ -2425,11 +2422,13 @@ class _ToggleRowState extends State<_ToggleRow> {
                 textDirection: TextDirection.rtl,
               ),
               const Spacer(),
-              Switch(
-                value: widget.value,
-                onChanged: widget.onChanged,
-                activeThumbColor: AppTheme.goldPrimary,
-                activeTrackColor: AppTheme.emeraldLight,
+              ExcludeFocus(
+                child: Switch(
+                  value: widget.value,
+                  onChanged: widget.onChanged,
+                  activeThumbColor: AppTheme.goldPrimary,
+                  activeTrackColor: AppTheme.emeraldLight,
+                ),
               ),
             ],
           ),
@@ -2464,26 +2463,6 @@ class _EditableFieldState extends State<_EditableField> {
     super.initState();
     _ctrl = TextEditingController(text: widget.value);
     _focusNode = FocusNode();
-    _focusNode.onKeyEvent = (node, event) {
-      if (event is KeyDownEvent) {
-        if (widget.maxLines == 1) {
-          if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-            node.nextFocus();
-            return KeyEventResult.handled;
-          }
-          if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-            node.unfocus();
-            return KeyEventResult.handled;
-          }
-        }
-        if (event.logicalKey == LogicalKeyboardKey.escape ||
-            event.logicalKey == LogicalKeyboardKey.goBack) {
-          node.unfocus();
-          return KeyEventResult.handled;
-        }
-      }
-      return KeyEventResult.ignored;
-    };
   }
 
   @override
@@ -2513,38 +2492,25 @@ class _EditableFieldState extends State<_EditableField> {
                 color: AppTheme.textSecondary),
             textDirection: TextDirection.rtl),
         const SizedBox(height: 8),
-        TextField(
+        TvTextField(
           controller: _ctrl,
           focusNode: _focusNode,
+          dialogLabel: widget.label,
+          hintText: widget.maxLines > 1
+              ? 'أضف سطراً جديداً لكل بند...'
+              : 'اكتب القيمة هنا...',
           maxLines: widget.maxLines,
           textInputAction: widget.maxLines == 1
               ? TextInputAction.done
               : TextInputAction.newline,
+          onDialogConfirmed: (text) => widget.onSaved(text.trim()),
           onSubmitted: (text) {
-            _focusNode.unfocus();
             if (widget.maxLines == 1) {
               widget.onSaved(text.trim());
             }
           },
-          onTapOutside: (_) => _focusNode.unfocus(),
-          enableInteractiveSelection: true,
-          textDirection: TextDirection.rtl,
           style: const TextStyle(
               fontFamily: 'Cairo', fontSize: 22, color: AppTheme.textPrimary),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppTheme.emeraldMid,
-            enabledBorder: OutlineInputBorder(
-              borderSide:
-                  const BorderSide(color: AppTheme.emeraldLight, width: 1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderSide:
-                  const BorderSide(color: AppTheme.goldPrimary, width: 2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
         ),
         const SizedBox(height: 8),
         _SettingsButton(
@@ -2570,15 +2536,32 @@ class _SettingsButton extends StatefulWidget {
 class _SettingsButtonState extends State<_SettingsButton> {
   bool _isFocused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFocused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Focus(
-      onFocusChange: (f) => setState(() => _isFocused = f),
+      onFocusChange: (f) {
+        setState(() => _isFocused = f);
+        if (f) _ensureVisible();
+      },
       onKeyEvent: (node, event) {
         if (widget.onTap != null && event is KeyDownEvent) {
           if (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
             widget.onTap!();
             return KeyEventResult.handled;
@@ -2672,6 +2655,7 @@ class _SidebarItemState extends State<_SidebarItem> {
           if (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
             widget.onSelect();
             return KeyEventResult.handled;
@@ -2913,15 +2897,32 @@ class _TabButton extends StatefulWidget {
 class _TabButtonState extends State<_TabButton> {
   bool _isFocused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFocused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Focus(
-      onFocusChange: (f) => setState(() => _isFocused = f),
+      onFocusChange: (f) {
+        setState(() => _isFocused = f);
+        if (f) _ensureVisible();
+      },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
           if (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
             widget.onTap();
             return KeyEventResult.handled;
@@ -2988,15 +2989,32 @@ class _FocusableListTile extends StatefulWidget {
 class _FocusableListTileState extends State<_FocusableListTile> {
   bool _isFocused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFocused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Focus(
-      onFocusChange: (f) => setState(() => _isFocused = f),
+      onFocusChange: (f) {
+        setState(() => _isFocused = f);
+        if (f) _ensureVisible();
+      },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
           if (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
             widget.onTap();
             return KeyEventResult.handled;
@@ -3073,15 +3091,32 @@ class _FocusableFontCard extends StatefulWidget {
 class _FocusableFontCardState extends State<_FocusableFontCard> {
   bool _isFocused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFocused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Focus(
-      onFocusChange: (f) => setState(() => _isFocused = f),
+      onFocusChange: (f) {
+        setState(() => _isFocused = f);
+        if (f) _ensureVisible();
+      },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
           if (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
             widget.onTap();
             return KeyEventResult.handled;
@@ -3205,15 +3240,32 @@ class _FocusableHijriCard extends StatefulWidget {
 class _FocusableHijriCardState extends State<_FocusableHijriCard> {
   bool _isFocused = false;
 
+  void _ensureVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isFocused) {
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Focus(
-      onFocusChange: (f) => setState(() => _isFocused = f),
+      onFocusChange: (f) {
+        setState(() => _isFocused = f);
+        if (f) _ensureVisible();
+      },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
           if (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
             widget.onTap();
             return KeyEventResult.handled;

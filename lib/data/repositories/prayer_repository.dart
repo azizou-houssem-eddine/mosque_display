@@ -23,7 +23,7 @@ abstract class IPrayerRepository {
 /// 1. Primary: Bundled official Algerian Ministry timetable data (366 days for all 58 Wilayas).
 /// 2. Commune strategy: Official ministerial minute difference (فروق التوقيت بالدقائق) applied to Wilaya schedule.
 /// 3. Fallback: Astronomical algorithmic calculator (AlAdhan Method 19 parameters).
-/// 4. Communal calibration: Applied per-prayer manual fine-tuning offsets (±15 min).
+/// 4. Communal calibration: Applied per-prayer manual fine-tuning offsets (±60 min).
 class HybridAlgerianPrayerRepository implements IPrayerRepository {
   final IBundledTimetableDataSource _bundledDataSource;
   final ICommunesDataSource _communesDataSource;
@@ -78,7 +78,7 @@ class HybridAlgerianPrayerRepository implements IPrayerRepository {
       baseSchedule = baseSchedule.applyOffsets(PrayerOffsets.uniform(commune.minuteOffset));
     }
 
-    // 4. Communal calibration: Apply per-prayer manual fine-tuning offsets (±15 min)
+    // 4. Communal calibration: Apply per-prayer manual fine-tuning offsets (±60 min)
     return baseSchedule.applyOffsets(offsets);
   }
 

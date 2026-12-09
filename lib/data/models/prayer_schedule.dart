@@ -109,7 +109,7 @@ class PrayerSchedule {
   String get eidPrayerFormatted =>
       '${eidPrayer.hour.toString().padLeft(2, '0')}:${eidPrayer.minute.toString().padLeft(2, '0')}';
 
-  /// Applies communal calibration offsets (±15 min) to each prayer time.
+  /// Applies communal calibration offsets (±60 min) to each prayer time.
   PrayerSchedule applyOffsets(PrayerOffsets offsets) {
     return PrayerSchedule(
       fajr: fajr.add(Duration(minutes: offsets.fajr)),
