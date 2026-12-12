@@ -31,6 +31,8 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   int _selectedPage = 0;
   final GlobalKey<_WilayaPageState> _wilayaPageKey = GlobalKey<_WilayaPageState>();
+  late final List<FocusNode> _sidebarNodes;
+  late final List<FocusNode> _pageRootNodes;
 
   static const _pages = [
     'الولاية',
@@ -47,9 +49,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _sidebarNodes = List.generate(
+      _pages.length,
+      (i) => FocusNode(debugLabel: 'settings_sidebar_$i'),
+    );
+    _pageRootNodes = List.generate(
+      _pages.length,
+      (i) => FocusNode(
+        debugLabel: 'settings_page_root_$i',
+        canRequestFocus: false,
+        skipTraversal: true,
+      ),
+    );
+  }
+
+  @override
   void dispose() {
     TvInputBridge.closeIfOpen();
+    for (final node in _sidebarNodes) {
+      node.dispose();
+    }
+    for (final node in _pageRootNodes) {
+      node.dispose();
+    }
     super.dispose();
+  }
+
+  void _focusContentPane() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pageNode = _pageRootNodes[_selectedPage];
+      final descendants = pageNode.traversalDescendants
+          .where((n) => n.canRequestFocus && !n.skipTraversal)
+          .toList();
+      if (descendants.isEmpty) return;
+      // Prefer the first actual setting control over the top back-to-sidebar chip
+      final firstControl = descendants.firstWhere(
+        (n) => n.debugLabel != 'return_to_sidebar_chip',
+        orElse: () => descendants.first,
+      );
+      firstControl.requestFocus();
+    });
+  }
+
+  void _focusSidebarCurrentTab() {
+    if (_selectedPage >= 0 && _selectedPage < _sidebarNodes.length) {
+      _sidebarNodes[_selectedPage].requestFocus();
+    }
   }
 
   void _returnFocusFromEditable(FocusNode currentFocus) {
@@ -85,6 +133,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Navigator.of(context).pop();
       },
       child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent &&
               (event.logicalKey == LogicalKeyboardKey.escape ||
@@ -135,68 +185,92 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final scale = ScreenScale.of(context, customScale: provider.settings.uiScaleFactor);
     final sidebarWidth = scale.scale(230, min: 175, max: 280);
 
-    return Container(
-      width: sidebarWidth,
-      color: themePalette.backgroundTop.withValues(alpha: 0.95),
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              scale.scale(12, min: 8, max: 16),
-              scale.scale(14, min: 8, max: 20),
-              scale.scale(12, min: 8, max: 16),
-              scale.scale(8, min: 4, max: 12),
+    return FocusTraversalGroup(
+      policy: WidgetOrderTraversalPolicy(),
+      child: Container(
+        width: sidebarWidth,
+        decoration: BoxDecoration(
+          color: themePalette.backgroundTop.withValues(alpha: 0.96),
+          border: BorderDirectional(
+            end: BorderSide(
+              color: themePalette.borderSoft,
+              width: 1.2,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(
-                  icon: Icon(Icons.arrow_back_ios_new,
-                      color: AppTheme.goldPrimary, size: scale.scale(18, min: 15, max: 22)),
-                  tooltip: 'رجوع للشاشة الرئيسية (Esc)',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'الإعدادات',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: scale.scale(22, min: 17, max: 28),
-                        color: AppTheme.goldPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      textDirection: TextDirection.rtl,
+          ),
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                scale.scale(12, min: 8, max: 16),
+                scale.scale(14, min: 8, max: 20),
+                scale.scale(12, min: 8, max: 16),
+                scale.scale(8, min: 4, max: 12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ExcludeFocus(
+                    child: IconButton(
+                      icon: Icon(Icons.arrow_back_ios_new,
+                          color: AppTheme.goldPrimary, size: scale.scale(18, min: 15, max: 22)),
+                      tooltip: 'رجوع للشاشة الرئيسية (Esc)',
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
-                ),
-              ],
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'الإعدادات',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: scale.scale(22, min: 17, max: 28),
+                          color: AppTheme.goldPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              itemCount: _pages.length,
-              itemBuilder: (ctx, i) {
-                return _SidebarItem(
-                  label: _pages[i],
-                  isSelected: _selectedPage == i,
-                  autofocus: i == 0,
-                  onSelect: () => setState(() => _selectedPage = i),
-                );
-              },
+            Expanded(
+              child: ListView.builder(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                itemCount: _pages.length,
+                itemBuilder: (ctx, i) {
+                  return _SidebarItem(
+                    label: _pages[i],
+                    focusNode: _sidebarNodes[i],
+                    isSelected: _selectedPage == i,
+                    autofocus: i == 0,
+                    onSelect: () {
+                      if (_selectedPage != i) {
+                        setState(() => _selectedPage = i);
+                      }
+                    },
+                    onEnterContent: () {
+                      if (_selectedPage != i) {
+                        setState(() => _selectedPage = i);
+                      }
+                      _focusContentPane();
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-          // Back button
-          Padding(
-            padding: EdgeInsets.all(scale.scale(12, min: 8, max: 16)),
-            child: _SettingsButton(
-              label: 'رجوع للشاشة الرئيسية',
-              onTap: () => Navigator.of(context).pop(),
+            // Back button
+            Padding(
+              padding: EdgeInsets.all(scale.scale(12, min: 8, max: 16)),
+              child: _SettingsButton(
+                label: 'رجوع للشاشة الرئيسية',
+                onTap: () => Navigator.of(context).pop(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -225,7 +299,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
         for (int i = 0; i < pages.length; i++)
           ExcludeFocus(
             excluding: _selectedPage != i,
-            child: FocusTraversalGroup(child: pages[i]),
+            child: FocusTraversalGroup(
+              child: Focus(
+                focusNode: _pageRootNodes[i],
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: (node, event) {
+                  if (event is KeyDownEvent &&
+                      event.logicalKey == LogicalKeyboardKey.arrowRight) {
+                    final primary = FocusManager.instance.primaryFocus;
+                    if (primary != null &&
+                        (primary.context?.widget is EditableText ||
+                         primary.context?.findAncestorWidgetOfExactType<EditableText>() != null)) {
+                      return KeyEventResult.ignored;
+                    }
+                    // Check if there is a same-row sibling strictly to the right inside this page
+                    // (e.g. horizontal tab bar or PIN numpad). Otherwise snap cleanly to the sidebar.
+                    if (primary != null) {
+                      final pRect = primary.rect;
+                      final sameRowRight = node.traversalDescendants.where((d) {
+                        if (d == primary || !d.canRequestFocus || d.skipTraversal) return false;
+                        final r = d.rect;
+                        final verticallyOverlaps =
+                            r.bottom > pRect.top + 2 && r.top < pRect.bottom - 2;
+                        return verticallyOverlaps && r.center.dx > pRect.center.dx + 4;
+                      }).toList();
+                      if (sameRowRight.isNotEmpty) {
+                        sameRowRight.sort((a, b) => a.rect.center.dx.compareTo(b.rect.center.dx));
+                        sameRowRight.first.requestFocus();
+                        return KeyEventResult.handled;
+                      }
+                    }
+                    _focusSidebarCurrentTab();
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.ignored;
+                },
+                child: _SettingsNavScope(
+                  onReturnToSidebar: _focusSidebarCurrentTab,
+                  child: pages[i],
+                ),
+              ),
+            ),
           ),
       ],
     );
@@ -1277,8 +1392,14 @@ class _WatchFaceDesignPageState extends State<_WatchFaceDesignPage> {
   ) {
     final themes = [
       (
+        'kiswahBlack',
+        'سواد الكسوة الشريفة — OLED (الافتراضي)',
+        'أسود كعبة مطفأ مخصص للشاشات الحديثة مع تطريز الذهب الخالص وتباين فائق للمساجد.',
+        const [Color(0xFF040406), Color(0xFF18181F), Color(0xFFF2C94C)],
+      ),
+      (
         'royalEmerald',
-        'الزمرد الملكي الذهبي (الافتراضي)',
+        'الزمرد الملكي الذهبي',
         'تدرجات الأخضر المسجدي العميق مع الذهب الإسلامي الفاخر — الطابع الأصيل لبيوت الله.',
         const [Color(0xFF042217), Color(0xFF0D5C3A), Color(0xFFD4AF37)],
       ),
@@ -1293,12 +1414,6 @@ class _WatchFaceDesignPageState extends State<_WatchFaceDesignPage> {
         'العقيق الأندلسي الداكن',
         'فحم دمشقي داكن مع عنبر دافئ ولمسات ذهبية رصينة — فخامة معمارية متميزة.',
         const [Color(0xFF151515), Color(0xFF262626), Color(0xFFE5A93C)],
-      ),
-      (
-        'kiswahBlack',
-        'سواد الكسوة الشريفة (OLED)',
-        'أسود نقي مخصص لشاشات OLED مع حروف ذهبية براقة مستوحاة من كسوة الكعبة المشرفة.',
-        const [Color(0xFF050505), Color(0xFF141414), Color(0xFFFFD700)],
       ),
     ];
 
@@ -1809,6 +1924,8 @@ class _PinPageState extends State<_PinPage> {
       title: 'رمز الأمان (PIN)',
       child: Focus(
         autofocus: false,
+        canRequestFocus: false,
+        skipTraversal: true,
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent) {
             final key = event.logicalKey;
@@ -2064,6 +2181,123 @@ class _NumpadKeyState extends State<_NumpadKey> {
 
 // ── Shared UI Components ──────────────────────────────────────────────────────
 
+class _SettingsNavScope extends InheritedWidget {
+  final VoidCallback onReturnToSidebar;
+
+  const _SettingsNavScope({
+    required this.onReturnToSidebar,
+    required super.child,
+  });
+
+  static _SettingsNavScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<_SettingsNavScope>();
+  }
+
+  @override
+  bool updateShouldNotify(covariant _SettingsNavScope oldWidget) => false;
+}
+
+class _ReturnToSidebarChip extends StatefulWidget {
+  final VoidCallback onReturn;
+  const _ReturnToSidebarChip({required this.onReturn});
+
+  @override
+  State<_ReturnToSidebarChip> createState() => _ReturnToSidebarChipState();
+}
+
+class _ReturnToSidebarChipState extends State<_ReturnToSidebarChip> {
+  bool _isFocused = false;
+  late final FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode = FocusNode(debugLabel: 'return_to_sidebar_chip');
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = ScreenScale.of(context);
+    final palette = AppTheme.getThemePalette(
+      context.watch<DisplayProvider>().settings.colorTheme,
+    );
+    return Focus(
+      focusNode: _focusNode,
+      onFocusChange: (f) => setState(() => _isFocused = f),
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            (event.logicalKey == LogicalKeyboardKey.select ||
+             event.logicalKey == LogicalKeyboardKey.enter ||
+             event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+             event.logicalKey == LogicalKeyboardKey.space ||
+             event.logicalKey == LogicalKeyboardKey.gameButtonA ||
+             event.logicalKey == LogicalKeyboardKey.arrowRight)) {
+          widget.onReturn();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: GestureDetector(
+        onTap: widget.onReturn,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(
+            horizontal: scale.scale(12, min: 8, max: 16),
+            vertical: scale.scale(5, min: 3, max: 8),
+          ),
+          decoration: BoxDecoration(
+            color: _isFocused
+                ? palette.goldPrimary.withValues(alpha: 0.25)
+                : palette.bgLight.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(scale.scale(10, min: 8, max: 14)),
+            border: Border.all(
+              color: _isFocused
+                  ? palette.goldPrimary
+                  : palette.goldDim.withValues(alpha: 0.45),
+              width: _isFocused ? 2.2 : 1.0,
+            ),
+            boxShadow: _isFocused
+                ? [
+                    BoxShadow(
+                      color: palette.goldPrimary.withValues(alpha: 0.45),
+                      blurRadius: 10,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.menu_open,
+                size: scale.scale(16, min: 13, max: 20),
+                color: _isFocused ? AppTheme.goldPrimary : AppTheme.goldDim,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'القائمة',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: scale.scale(13, min: 11, max: 16),
+                  fontWeight: _isFocused ? FontWeight.bold : FontWeight.w600,
+                  color: _isFocused ? AppTheme.goldPrimary : AppTheme.textSecondary,
+                ),
+                textDirection: TextDirection.rtl,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PageWrapper extends StatelessWidget {
   final String title;
   final Widget child;
@@ -2072,6 +2306,7 @@ class _PageWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = ScreenScale.of(context);
+    final navScope = _SettingsNavScope.maybeOf(context);
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: scale.scale(22, min: 14, max: 32),
@@ -2080,18 +2315,31 @@ class _PageWrapper extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              title,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: scale.scale(24, min: 18, max: 30),
-                color: AppTheme.goldPrimary,
-                fontWeight: FontWeight.w700,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (navScope != null)
+                _ReturnToSidebarChip(onReturn: navScope.onReturnToSidebar)
+              else
+                const SizedBox.shrink(),
+              const SizedBox(width: 12),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: scale.scale(24, min: 18, max: 30),
+                      color: AppTheme.goldPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    textDirection: TextDirection.rtl,
+                  ),
+                ),
               ),
-              textDirection: TextDirection.rtl,
-            ),
+            ],
           ),
           SizedBox(height: scale.scale(6, min: 4, max: 10)),
           IslamicDivider(color: AppTheme.goldDim, height: scale.scale(14, min: 10, max: 18)),
@@ -2145,6 +2393,9 @@ class _NumberStepperState extends State<_NumberStepper> {
   @override
   Widget build(BuildContext context) {
     final scale = ScreenScale.of(context);
+    final palette = AppTheme.getThemePalette(
+      context.watch<DisplayProvider>().settings.colorTheme,
+    );
     final display = '${widget.value}';
     return Focus(
       onFocusChange: (f) {
@@ -2189,21 +2440,23 @@ class _NumberStepperState extends State<_NumberStepper> {
         ),
         decoration: BoxDecoration(
           color: _isFocused
-              ? AppTheme.emeraldLight.withValues(alpha: 0.5)
+              ? palette.goldPrimary.withValues(alpha: 0.16)
               : (widget.isHighlighted
-                  ? AppTheme.goldPrimary.withValues(alpha: 0.12)
-                  : AppTheme.emeraldMid.withValues(alpha: 0.5)),
+                  ? palette.goldPrimary.withValues(alpha: 0.10)
+                  : palette.bgMid.withValues(alpha: 0.80)),
           borderRadius: BorderRadius.circular(scale.scale(10, min: 8, max: 14)),
           border: Border.all(
             color: _isFocused
-                ? AppTheme.goldPrimary
-                : (widget.isHighlighted ? AppTheme.goldDim : AppTheme.emeraldLight),
+                ? palette.goldPrimary
+                : (widget.isHighlighted
+                    ? palette.goldDim
+                    : palette.goldDim.withValues(alpha: 0.25)),
             width: _isFocused ? 2.2 : (widget.isHighlighted ? 1.5 : 1.0),
           ),
           boxShadow: _isFocused
               ? [
                   BoxShadow(
-                    color: AppTheme.goldPrimary.withValues(alpha: 0.3),
+                    color: palette.goldPrimary.withValues(alpha: 0.3),
                     blurRadius: 8,
                   ),
                 ]
@@ -2610,14 +2863,18 @@ class _SettingsButtonState extends State<_SettingsButton> {
 
 class _SidebarItem extends StatefulWidget {
   final String label;
+  final FocusNode focusNode;
   final bool isSelected;
   final VoidCallback onSelect;
+  final VoidCallback onEnterContent;
   final bool autofocus;
 
   const _SidebarItem({
     required this.label,
+    required this.focusNode,
     required this.isSelected,
     required this.onSelect,
+    required this.onEnterContent,
     this.autofocus = false,
   });
 
@@ -2644,20 +2901,31 @@ class _SidebarItemState extends State<_SidebarItem> {
   @override
   Widget build(BuildContext context) {
     final scale = ScreenScale.of(context);
+    final palette = AppTheme.getThemePalette(
+      context.watch<DisplayProvider>().settings.colorTheme,
+    );
     return Focus(
+      focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onFocusChange: (f) {
         setState(() => _isFocused = f);
-        if (f) _ensureVisible();
+        if (f) {
+          widget.onSelect();
+          _ensureVisible();
+        }
       },
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.select ||
+          if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+              event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.numpadEnter ||
               event.logicalKey == LogicalKeyboardKey.space ||
               event.logicalKey == LogicalKeyboardKey.gameButtonA) {
-            widget.onSelect();
+            widget.onEnterContent();
+            return KeyEventResult.handled;
+          }
+          if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
             return KeyEventResult.handled;
           }
         }
@@ -2676,25 +2944,51 @@ class _SidebarItemState extends State<_SidebarItem> {
             vertical: scale.scale(7, min: 5, max: 11),
           ),
           decoration: _isFocused
-              ? AppTheme.focusedDecoration()
+              ? BoxDecoration(
+                  color: palette.goldPrimary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(scale.scale(10, min: 8, max: 14)),
+                  border: Border.all(color: palette.goldPrimary, width: 2.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: palette.goldPrimary.withValues(alpha: 0.35),
+                      blurRadius: 10,
+                    ),
+                  ],
+                )
               : (widget.isSelected
                   ? BoxDecoration(
-                      color: AppTheme.emeraldLight.withValues(alpha: 0.6),
+                      color: palette.bgLight.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(scale.scale(10, min: 8, max: 14)),
-                      border: Border.all(color: AppTheme.goldDim, width: 1.5),
+                      border: Border.all(color: palette.goldDim, width: 1.5),
                     )
-                  : AppTheme.unfocusedDecoration()),
-          child: Text(
-            widget.label,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: scale.scale(15, min: 13, max: 19),
-              color: _isFocused || widget.isSelected
-                  ? AppTheme.goldPrimary
-                  : AppTheme.textSecondary,
-              fontWeight: _isFocused || widget.isSelected ? FontWeight.w700 : FontWeight.w400,
-            ),
-            textDirection: TextDirection.rtl,
+                  : BoxDecoration(
+                      color: palette.bgMid.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(scale.scale(10, min: 8, max: 14)),
+                      border: Border.all(color: palette.bgLight.withValues(alpha: 0.7), width: 1),
+                    )),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: scale.scale(15, min: 13, max: 19),
+                    color: _isFocused || widget.isSelected
+                        ? AppTheme.goldPrimary
+                        : AppTheme.textSecondary,
+                    fontWeight: _isFocused || widget.isSelected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                  textDirection: TextDirection.rtl,
+                ),
+              ),
+              if (_isFocused)
+                Icon(
+                  Icons.chevron_left,
+                  size: scale.scale(18, min: 14, max: 22),
+                  color: AppTheme.goldPrimary,
+                ),
+            ],
           ),
         ),
       ),
@@ -2746,6 +3040,9 @@ class _DesignCardState extends State<_DesignCard> {
   @override
   Widget build(BuildContext context) {
     final scale = ScreenScale.of(context);
+    final palette = AppTheme.getThemePalette(
+      context.watch<DisplayProvider>().settings.colorTheme,
+    );
     return Focus(
       onFocusChange: (f) {
         setState(() => _isFocused = f);
@@ -2774,14 +3071,26 @@ class _DesignCardState extends State<_DesignCard> {
             vertical: scale.scale(10, min: 7, max: 14),
           ),
           decoration: _isFocused
-              ? AppTheme.focusedDecoration()
+              ? BoxDecoration(
+                  color: palette.goldPrimary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(scale.scale(12, min: 8, max: 16)),
+                  border: Border.all(color: palette.goldPrimary, width: 2.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: palette.goldPrimary.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                    ),
+                  ],
+                )
               : BoxDecoration(
                   color: widget.isSelected
-                      ? AppTheme.emeraldLight.withValues(alpha: 0.6)
-                      : AppTheme.emeraldMid.withValues(alpha: 0.7),
+                      ? palette.bgLight.withValues(alpha: 0.92)
+                      : palette.bgMid.withValues(alpha: 0.82),
                   borderRadius: BorderRadius.circular(scale.scale(12, min: 8, max: 16)),
                   border: Border.all(
-                    color: widget.isSelected ? AppTheme.goldPrimary : AppTheme.emeraldLight,
+                    color: widget.isSelected
+                        ? palette.goldPrimary
+                        : palette.goldDim.withValues(alpha: 0.28),
                     width: widget.isSelected ? 2 : 1,
                   ),
                 ),
@@ -2912,6 +3221,9 @@ class _TabButtonState extends State<_TabButton> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.getThemePalette(
+      context.watch<DisplayProvider>().settings.colorTheme,
+    );
     return Focus(
       onFocusChange: (f) {
         setState(() => _isFocused = f);
@@ -2936,15 +3248,17 @@ class _TabButtonState extends State<_TabButton> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: widget.isActive ? AppTheme.goldPrimary : AppTheme.emeraldLight,
+            color: widget.isActive ? palette.goldPrimary : palette.bgLight,
             borderRadius: BorderRadius.circular(8),
             border: _isFocused
                 ? Border.all(color: Colors.white, width: 2)
-                : (widget.isActive ? Border.all(color: AppTheme.goldPrimary) : null),
+                : (widget.isActive
+                    ? Border.all(color: palette.goldPrimary)
+                    : Border.all(color: palette.goldDim.withValues(alpha: 0.35))),
             boxShadow: _isFocused
                 ? [
                     BoxShadow(
-                      color: AppTheme.goldPrimary.withValues(alpha: 0.6),
+                      color: palette.goldPrimary.withValues(alpha: 0.6),
                       blurRadius: 8,
                     ),
                   ]

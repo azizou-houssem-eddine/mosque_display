@@ -200,10 +200,15 @@ class DisplayProvider extends ChangeNotifier {
 
   Future<void> _startRemoteAdminServer() async {
     try {
+      final persistedToken = await SettingsRepository.loadAdminToken();
       _remoteAdminServer = RemoteAdminServer(
         displayProvider: this,
         port: _settings.remoteAdminPort,
+        sessionToken: persistedToken,
       );
+      if (persistedToken == null) {
+        await SettingsRepository.saveAdminToken(_remoteAdminServer!.sessionToken);
+      }
       await _remoteAdminServer?.start();
       notifyListeners();
     } catch (e) {
@@ -224,10 +229,15 @@ class DisplayProvider extends ChangeNotifier {
           await SettingsRepository.save(_settings);
         } catch (_) {}
       }
+      final persistedToken = await SettingsRepository.loadAdminToken();
       _remoteAdminServer = RemoteAdminServer(
         displayProvider: this,
         port: targetPort,
+        sessionToken: persistedToken,
       );
+      if (persistedToken == null) {
+        await SettingsRepository.saveAdminToken(_remoteAdminServer!.sessionToken);
+      }
       await _remoteAdminServer?.start();
       notifyListeners();
     } catch (e) {
@@ -247,9 +257,13 @@ class DisplayProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Regenerates the session token for remote admin and notifies UI listeners.
+  /// Regenerates the session token for remote admin and persists it.
   void regenerateRemoteAdminToken() {
     _remoteAdminServer?.regenerateToken();
+    final newToken = _remoteAdminServer?.sessionToken;
+    if (newToken != null) {
+      unawaited(SettingsRepository.saveAdminToken(newToken));
+    }
     notifyListeners();
   }
 

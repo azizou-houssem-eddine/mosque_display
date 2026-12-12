@@ -29,6 +29,7 @@ class RemoteAdminServer {
   int port;
 
   HttpServer? _server;
+  Timer? _ipRefreshTimer;
   String _sessionToken;
   String _localIp = '127.0.0.1';
   bool _isRunning = false;
@@ -134,6 +135,7 @@ class RemoteAdminServer {
         ).timeout(const Duration(seconds: 5));
         port = candidatePort;
         _isRunning = true;
+        _startIpRefreshMonitor();
         debugPrint('RemoteAdminServer running at $pairingUrl');
         return;
       } on Exception catch (e) {
@@ -144,8 +146,26 @@ class RemoteAdminServer {
     throw SocketException('Failed to bind RemoteAdminServer after $maxAttempts attempts starting at port $port');
   }
 
+  void _startIpRefreshMonitor() {
+    _ipRefreshTimer?.cancel();
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return;
+    }
+    _ipRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
+      if (!_isRunning) return;
+      final previousIp = _localIp;
+      final updatedIp = await resolveLocalIp();
+      if (updatedIp != previousIp && updatedIp != '127.0.0.1') {
+        debugPrint('RemoteAdminServer LAN IP updated: $previousIp -> $updatedIp');
+        displayProvider.notifyListeners();
+      }
+    });
+  }
+
   /// Stops the server.
   Future<void> stop() async {
+    _ipRefreshTimer?.cancel();
+    _ipRefreshTimer = null;
     if (!_isRunning) return;
     await _server?.close(force: true);
     _server = null;
@@ -285,6 +305,7 @@ class RemoteAdminServer {
         'wilayaCode': displayProvider.settings.selectedWilayaCode,
         'communeName': displayProvider.settings.selectedCommuneName,
         'countdownSeconds': displayProvider.countdownToNextAdhan.inSeconds,
+        'prayers': _buildLivePrayersJson(),
       };
 
       return Response.ok(
@@ -433,6 +454,7 @@ class RemoteAdminServer {
               'success': true,
               'message': 'تم حفظ الإعدادات وتحديث شاشة المسجد بنجاح',
               'settings': responseSettingsJson,
+              'prayers': _buildLivePrayersJson(),
             }),
             headers: {'content-type': 'application/json; charset=utf-8'},
           );
@@ -557,6 +579,61 @@ class RemoteAdminServer {
     return router;
   }
 
+  List<Map<String, dynamic>> _buildLivePrayersJson() {
+    final schedule = displayProvider.todaySchedule;
+    if (schedule == null) return const [];
+    final now = displayProvider.effectiveDate;
+    final currentPrayer = schedule.getCurrentPrayer(now);
+    final nextPrayer = schedule.getNextPrayer(now);
+    final settings = displayProvider.settings;
+    final delays = settings.iqamahDelays;
+    final offsets = settings.offsets;
+    final isFriday = displayProvider.isFriday;
+
+    int offsetFor(Prayer p) {
+      switch (p) {
+        case Prayer.fajr:
+          return offsets.fajr;
+        case Prayer.sunrise:
+          return offsets.sunrise;
+        case Prayer.dhuhr:
+          return offsets.dhuhr;
+        case Prayer.asr:
+          return offsets.asr;
+        case Prayer.maghrib:
+          return offsets.maghrib;
+        case Prayer.isha:
+          return offsets.isha;
+      }
+    }
+
+    return Prayer.values.map((p) {
+      final t = schedule.getTime(p);
+      final adhanStr =
+          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+      final iqamahStr = p == Prayer.sunrise
+          ? ''
+          : delays.formatIqamahTime(p, t, isFriday: isFriday);
+      final iqamahDelay = p == Prayer.sunrise
+          ? 0
+          : delays.getDelayFor(p, isFriday: isFriday);
+      final fixedIqamah = p == Prayer.sunrise
+          ? null
+          : delays.getFixedTimeFor(p, isFriday: isFriday);
+      return {
+        'key': p.name,
+        'nameAr': (isFriday && p == Prayer.dhuhr) ? 'الجمعة' : p.nameAr,
+        'adhan': adhanStr,
+        'iqamah': iqamahStr,
+        'iqamahDelay': iqamahDelay,
+        'fixedIqamah': fixedIqamah,
+        'offset': offsetFor(p),
+        'isCurrent': currentPrayer == p,
+        'isNext': nextPrayer == p,
+      };
+    }).toList();
+  }
+
   static String _getDisplayStateAr(DisplayState state) {
     switch (state) {
       case DisplayState.standard:
@@ -574,7 +651,7 @@ class RemoteAdminServer {
     }
   }
 
-  /// Self-contained offline HTML web dashboard.
+  /// Self-contained offline HTML web dashboard (Kiswah Black + Gold, mobile-first).
   /// Zero CDN links, zero external CSS/JS, 100% offline-ready.
   String _generateDashboardHtml(String token) {
     return '''<!DOCTYPE html>
@@ -582,101 +659,223 @@ class RemoteAdminServer {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>منارة المساجد — لوحة التحكم عن بعد</title>
+<title>منارة المساجد — لوحة الإدارة</title>
 <style>
 :root {
-  --bg-deep: #06231a;
-  --bg-mid: #0b3326;
-  --bg-card: #0f4535;
+  --bg-deep: #040406;
+  --bg-mid: #0d0d12;
+  --bg-card: #14141b;
+  --bg-input: #0a0a0e;
   --gold-primary: #f2c94c;
   --gold-accent: #d4af37;
-  --gold-dim: #b8962e;
-  --gold-light: #fff176;
+  --gold-dim: #a9882b;
+  --gold-light: #fce588;
   --text-main: #f5f0e8;
-  --text-dim: #beb9a8;
-  --success: #27ae60;
+  --text-dim: #a9a496;
+  --success: #2ecc71;
   --danger: #e74c3c;
-  --radius: 12px;
+  --radius: 14px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Cairo", sans-serif;
-  background: radial-gradient(circle at center, var(--bg-mid) 0%, var(--bg-deep) 100%);
+  background: radial-gradient(circle at top, #13131b 0%, var(--bg-deep) 70%);
   color: var(--text-main);
   min-height: 100vh;
-  padding: 16px;
+  padding: 14px;
   line-height: 1.5;
 }
-.container { max-width: 900px; margin: 0 auto; }
+.container { max-width: 920px; margin: 0 auto; }
 header {
   text-align: center;
   padding: 16px;
-  background: rgba(11, 51, 38, 0.85);
-  border: 1px solid var(--gold-dim);
+  background: linear-gradient(145deg, #16161f, #0a0a0e);
+  border: 1px solid rgba(242, 201, 76, 0.35);
   border-radius: var(--radius);
-  margin-bottom: 16px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  margin-bottom: 14px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
 }
-h1 { color: var(--gold-primary); font-size: 1.5rem; margin-bottom: 4px; }
-.subtitle { color: var(--text-dim); font-size: 0.9rem; }
+h1 { color: var(--gold-primary); font-size: 1.45rem; margin-bottom: 4px; }
+.subtitle { color: var(--text-dim); font-size: 0.85rem; }
+.header-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 12px;
   border-radius: 20px;
   font-size: 0.8rem;
   font-weight: bold;
-  background: rgba(242, 201, 76, 0.15);
+  background: rgba(242, 201, 76, 0.14);
   color: var(--gold-primary);
-  border: 1px solid var(--gold-accent);
-  margin-top: 8px;
+  border: 1px solid rgba(242, 201, 76, 0.45);
 }
+.badge.online { background: rgba(46, 204, 113, 0.15); color: #2ecc71; border-color: rgba(46, 204, 113, 0.5); }
+.badge.offline { background: rgba(231, 76, 60, 0.2); color: #ff7675; border-color: var(--danger); }
+
+.auth-bar {
+  display: none;
+  background: rgba(242, 201, 76, 0.1);
+  border: 1px solid var(--gold-primary);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.auth-bar.show { display: block; }
+.auth-row { display: flex; gap: 8px; margin-top: 8px; }
+.auth-row input { flex: 1; text-align: center; letter-spacing: 6px; font-size: 1.1rem; font-weight: bold; }
+
 .live-status {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 .status-box {
   background: var(--bg-card);
   padding: 12px;
   border-radius: var(--radius);
-  border: 1px solid rgba(242, 201, 76, 0.25);
+  border: 1px solid rgba(242, 201, 76, 0.22);
   text-align: center;
 }
 .status-box .title { font-size: 0.75rem; color: var(--text-dim); }
-.status-box .val { font-size: 1.1rem; color: var(--gold-light); font-weight: bold; margin-top: 2px; }
-.card {
-  background: rgba(15, 69, 53, 0.9);
-  border: 1px solid rgba(242, 201, 76, 0.3);
-  border-radius: var(--radius);
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+.status-box .val {
+  font-size: 1.2rem;
+  color: var(--gold-light);
+  font-weight: 800;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
-.card h2 {
-  font-size: 1.15rem;
-  color: var(--gold-primary);
-  border-bottom: 1px solid rgba(242, 201, 76, 0.25);
-  padding-bottom: 8px;
-  margin-bottom: 14px;
-  display: flex;
-  align-items: center;
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+  margin-bottom: 14px;
+  background: var(--bg-mid);
+  padding: 6px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(242, 201, 76, 0.2);
 }
+.tab-btn {
+  background: transparent;
+  color: var(--text-dim);
+  padding: 10px 8px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--gold-primary), var(--gold-accent));
+  color: #08080b;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid rgba(242, 201, 76, 0.25);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid rgba(242, 201, 76, 0.2);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.card h2 { font-size: 1.08rem; color: var(--gold-primary); display: flex; align-items: center; gap: 8px; }
+
+/* Live TV Prayer Mirror List */
+.prayer-list { display: flex; flex-direction: column; gap: 10px; }
+.prayer-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #191922, #0e0e13);
+  border: 1px solid rgba(242, 201, 76, 0.18);
+  border-radius: 12px;
+}
+.prayer-row.current {
+  background: linear-gradient(135deg, #2d230e, #151006);
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 14px rgba(242, 201, 76, 0.22);
+}
+.prayer-row.next {
+  background: linear-gradient(135deg, #201a0c, #0f0d07);
+  border-color: rgba(242, 201, 76, 0.55);
+}
+.p-name-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.p-name { font-size: 1.1rem; font-weight: 800; color: var(--text-main); }
+.prayer-row.current .p-name { color: var(--gold-primary); }
+.p-tag {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 700;
+  background: rgba(242, 201, 76, 0.2);
+  color: var(--gold-light);
+  border: 1px solid rgba(242, 201, 76, 0.5);
+}
+.p-times { text-align: center; font-variant-numeric: tabular-nums; }
+.p-adhan { font-size: 1.4rem; font-weight: 900; color: #fff; letter-spacing: 1px; line-height: 1.15; }
+.prayer-row.current .p-adhan { color: var(--gold-primary); }
+.p-iqamah { font-size: 0.8rem; color: var(--gold-light); opacity: 0.9; margin-top: 2px; }
+.p-stepper { display: flex; align-items: center; gap: 6px; }
+.step-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  background: #20202b;
+  color: var(--gold-primary);
+  border: 1px solid rgba(242, 201, 76, 0.4);
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+.step-btn:active { transform: scale(0.94); background: var(--gold-primary); color: #040406; }
+.offset-pill {
+  min-width: 52px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: #0a0a0e;
+  color: var(--text-dim);
+  border: 1px solid rgba(255,255,255,0.1);
+  font-variant-numeric: tabular-nums;
+}
+.offset-pill.nonzero { color: var(--gold-primary); border-color: var(--gold-dim); }
+
+@media (max-width: 520px) {
+  .prayer-row { grid-template-columns: 1fr auto; }
+  .p-stepper { grid-column: 1 / -1; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; }
+  .step-btn { flex: 1; max-width: 90px; }
+}
+
 .btn-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 10px;
 }
 button {
   cursor: pointer;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 12px 14px;
   font-size: 0.9rem;
   font-weight: bold;
   font-family: inherit;
-  transition: all 0.2s;
+  transition: all 0.18s;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -684,40 +883,37 @@ button {
 }
 .btn-gold {
   background: linear-gradient(135deg, var(--gold-primary), var(--gold-accent));
-  color: #06231a;
+  color: #060608;
 }
-.btn-gold:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-gold:hover { filter: brightness(1.08); }
 .btn-action {
-  background: var(--bg-mid);
+  background: #1b1b24;
   color: var(--text-main);
-  border: 1px solid var(--gold-dim);
+  border: 1px solid rgba(242, 201, 76, 0.35);
 }
-.btn-action:hover {
-  background: var(--gold-dim);
-  color: #06231a;
-}
+.btn-action:hover { background: rgba(242, 201, 76, 0.16); color: var(--gold-primary); }
+.btn-sm { padding: 7px 12px; font-size: 0.8rem; }
 .btn-danger {
-  background: rgba(231, 76, 60, 0.25);
+  background: rgba(231, 76, 60, 0.2);
   color: #ff7675;
   border: 1px solid var(--danger);
 }
 .btn-danger:hover { background: var(--danger); color: white; }
-.form-group {
-  margin-bottom: 14px;
-}
+
+.form-group { margin-bottom: 12px; }
 label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--text-dim);
   margin-bottom: 4px;
   font-weight: 600;
 }
-input[type="text"], input[type="number"], select, textarea {
+input[type="text"], input[type="number"], input[type="password"], input[type="time"], select, textarea {
   width: 100%;
   padding: 10px 12px;
-  background: #06231a;
-  border: 1px solid rgba(242, 201, 76, 0.4);
-  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid rgba(242, 201, 76, 0.32);
+  border-radius: 10px;
   color: var(--text-main);
   font-size: 0.95rem;
   font-family: inherit;
@@ -726,22 +922,35 @@ input[type="text"], input[type="number"], select, textarea {
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--gold-primary);
-  box-shadow: 0 0 8px rgba(242, 201, 76, 0.3);
+  box-shadow: 0 0 8px rgba(242, 201, 76, 0.28);
 }
 .row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 10px;
 }
+.iq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.iq-box {
+  background: #0d0d13;
+  border: 1px solid rgba(242, 201, 76, 0.18);
+  border-radius: 10px;
+  padding: 10px;
+}
+.iq-box .iq-title { color: var(--gold-primary); font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
 .toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px;
-  background: #06231a;
-  border-radius: 8px;
-  border: 1px solid rgba(242, 201, 76, 0.25);
-  margin-bottom: 10px;
+  padding: 11px 12px;
+  background: var(--bg-input);
+  border-radius: 10px;
+  border: 1px solid rgba(242, 201, 76, 0.2);
+  margin-bottom: 8px;
+  font-size: 0.9rem;
 }
 .toggle-row input[type="checkbox"] {
   width: 20px;
@@ -759,16 +968,18 @@ input:focus, select:focus, textarea:focus {
   padding: 12px 24px;
   border-radius: 30px;
   font-weight: bold;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
   display: none;
   z-index: 1000;
+  text-align: center;
+  max-width: 90vw;
 }
 .toast.error { background: #e74c3c; }
 footer {
   text-align: center;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-dim);
-  padding: 20px 0;
+  padding: 16px 0;
 }
 </style>
 </head>
@@ -776,233 +987,262 @@ footer {
 <div class="container">
   <header>
     <h1 id="headerMosqueName">🕌 منارة المساجد — لوحة الإدارة</h1>
-    <div class="subtitle">التحكم اللاسلكي الفوري عبر شبكة المسجد المحلية</div>
-    <div class="badge" id="tvConnectionBadge">● متصل بشاشة التلفاز</div>
+    <div class="subtitle" id="headerDate">التحكم اللاسلكي الفوري عبر شبكة المسجد المحلية</div>
+    <div class="header-meta">
+      <span class="badge online" id="tvConnectionBadge">● متصل بشاشة التلفاز</span>
+      <span class="badge" id="stState">الواجهة الرئيسية</span>
+    </div>
   </header>
 
-  <!-- Live Status Dashboard -->
+  <!-- PIN Unlock Bar (only shown if opened without valid token) -->
+  <div class="auth-bar" id="authBar">
+    <div style="font-weight:700;color:var(--gold-primary);">🔐 أدخل رمز PIN (4 أرقام) لفتح التعديل وحفظ الجلسة على هذا الجهاز:</div>
+    <div class="auth-row">
+      <input type="password" id="loginPin" maxlength="4" inputmode="numeric" placeholder="••••">
+      <button type="button" class="btn-gold" onclick="unlockWithPin()">دخول</button>
+    </div>
+  </div>
+
+  <!-- Live Status Strip -->
   <div class="live-status">
     <div class="status-box">
-      <div class="title">الوقت الآن</div>
+      <div class="title">ساعة التلفاز الآن</div>
       <div class="val" id="stTime">--:--:--</div>
-    </div>
-    <div class="status-box">
-      <div class="title">حالة الشاشة</div>
-      <div class="val" id="stState" style="font-size:0.95rem;">الرئيسية</div>
     </div>
     <div class="status-box">
       <div class="title">الصلاة القادمة</div>
       <div class="val" id="stNextPrayer">--</div>
     </div>
     <div class="status-box">
-      <div class="title">العد التنازلي</div>
+      <div class="title">الوقت المتبقي</div>
       <div class="val" id="stCountdown">--:--</div>
     </div>
   </div>
 
-  <!-- Quick Actions -->
-  <div class="card">
-    <h2>⚡ أوامر فورية سريعة</h2>
-    <div class="btn-grid">
-      <button class="btn-action" onclick="sendAction('jumuah')">🕌 خطبة الجمعة</button>
-      <button class="btn-action" onclick="sendAction('blackout')">🕋 صلاة الجماعة</button>
-      <button class="btn-action" onclick="sendAction('adhkar')">📿 تشغيل الأذكار</button>
-      <button class="btn-action" onclick="sendAction('dismiss')">↩ الشاشة الرئيسية</button>
-      <button class="btn-action" onclick="sendAction('simulateOccasion', {occasion: 'ramadan'})">🌙 شهر رمضان</button>
-      <button class="btn-danger" onclick="sendAction('resetSimulation')">🔄 إنهاء المحاكاة</button>
+  <!-- Mobile-First Navigation Tabs -->
+  <div class="tabs">
+    <button type="button" class="tab-btn active" onclick="switchTab('timetable', this)">🕌 المواقيت</button>
+    <button type="button" class="tab-btn" onclick="switchTab('control', this)">⚡ التحكم السريع</button>
+    <button type="button" class="tab-btn" onclick="switchTab('settings', this)">⚙️ الإعدادات</button>
+  </div>
+
+  <!-- TAB 1: Live TV Prayer Timetable & Instant +/- Calibration -->
+  <div id="tab-timetable" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <h2>🕐 مواقيت التلفاز المباشرة ومعايرة الدقائق (±1 د)</h2>
+        <button type="button" class="btn-action btn-sm" onclick="resetAllOffsets()">إعادة ضبط الكل (0)</button>
+      </div>
+      <div class="prayer-list" id="prayerList">
+        <div style="text-align:center;color:var(--text-dim);padding:20px;">جاري تحميل مواقيت شاشة التلفاز...</div>
+      </div>
     </div>
   </div>
 
-  <!-- Mosque Settings Form -->
-  <form id="settingsForm" onsubmit="saveSettings(event)">
+  <!-- TAB 2: Quick Actions & Instant Announcement -->
+  <div id="tab-control" class="tab-panel">
     <div class="card">
-      <h2>🏛️ معلومات المسجد والإعلانات</h2>
+      <div class="card-header"><h2>⚡ أوامر فورية للشاشة</h2></div>
+      <div class="btn-grid">
+        <button type="button" class="btn-action" onclick="sendAction('jumuah')">🕌 خطبة الجمعة</button>
+        <button type="button" class="btn-action" onclick="sendAction('blackout')">🕋 صلاة الجماعة</button>
+        <button type="button" class="btn-action" onclick="sendAction('adhkar')">📿 تشغيل الأذكار</button>
+        <button type="button" class="btn-action" onclick="sendAction('dismiss')">↩ الشاشة الرئيسية</button>
+        <button type="button" class="btn-action" onclick="sendAction('simulateOccasion', {occasion: 'ramadan'})">🌙 محاكاة رمضان</button>
+        <button type="button" class="btn-danger" onclick="sendAction('resetSimulation')">🔄 إنهاء المحاكاة</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>📢 نشر إعلان فوري في الشريط السفلي</h2></div>
       <div class="form-group">
-        <label>اسم المسجد:</label>
-        <input type="text" id="mosqueName" required>
+        <label>نص الإعلان (كل سطر يظهر كإعلان مستقل):</label>
+        <textarea id="quickMarquee" rows="3" placeholder="مثال: درس الجمعة اليوم بعد صلاة المغرب..."></textarea>
       </div>
-      <div class="form-group">
-        <label>نص الشريط الإعلاني المتحرك:</label>
-        <textarea id="marqueeText" rows="3"></textarea>
-      </div>
+      <button type="button" class="btn-gold" style="width:100%;" onclick="publishQuickAnnouncement()">
+        📢 نشر الإعلان على الشاشة فوراً
+      </button>
     </div>
+  </div>
 
-    <div class="card">
-      <h2>📍 الولاية والبلدية</h2>
-      <div class="row">
+  <!-- TAB 3: Full Settings Form -->
+  <div id="tab-settings" class="tab-panel">
+    <form id="settingsForm" onsubmit="saveSettings(event)">
+      <div class="card">
+        <div class="card-header"><h2>🏛️ معلومات المسجد والولاية</h2></div>
         <div class="form-group">
-          <label>الولاية الجزائرية (1 - 58):</label>
-          <select id="selectedWilayaCode">
-            <!-- 58 Wilayas will be injected -->
-          </select>
+          <label>اسم المسجد:</label>
+          <input type="text" id="mosqueName" required>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>الولاية الجزائرية (1 - 58):</label>
+            <select id="selectedWilayaCode"></select>
+          </div>
+          <div class="form-group">
+            <label>اسم البلدية (اختياري):</label>
+            <input type="text" id="selectedCommuneName" placeholder="اتركه فارغاً لمركز الولاية">
+          </div>
         </div>
         <div class="form-group">
-          <label>اسم البلدية (اختياري لمعايرة دقيقة):</label>
-          <input type="text" id="selectedCommuneName" placeholder="اتركه فارغاً لاعتماد مركز الولاية">
+          <label>نص الشريط الإعلاني:</label>
+          <textarea id="marqueeText" rows="2"></textarea>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>⏳ أوقات تأخير الإقامة والجمعة (بالدقائق)</h2>
-      <div class="row">
-        <div class="form-group">
-          <label>الفجر (5-60):</label>
-          <input type="number" id="iqFajr" min="5" max="60">
-        </div>
-        <div class="form-group">
-          <label>الظهر (5-45):</label>
-          <input type="number" id="iqDhuhr" min="5" max="45">
-        </div>
-        <div class="form-group">
-          <label>العصر (5-45):</label>
-          <input type="number" id="iqAsr" min="5" max="45">
-        </div>
-        <div class="form-group">
-          <label>المغرب (3-30):</label>
-          <input type="number" id="iqMaghrib" min="3" max="30">
-        </div>
-        <div class="form-group">
-          <label>العشاء (5-45):</label>
-          <input type="number" id="iqIsha" min="5" max="45">
-        </div>
-        <div class="form-group">
-          <label>خطبة الجمعة (15-90):</label>
-          <input type="number" id="iqJumuah" min="15" max="90">
+      <div class="card">
+        <div class="card-header"><h2>⏳ الإقامة (دقائق تأخير أو وقت ثابت HH:MM)</h2></div>
+        <div class="iq-grid">
+          <div class="iq-box">
+            <div class="iq-title">الفجر</div>
+            <label>التأخير (5-60 د):</label>
+            <input type="number" id="iqFajr" min="5" max="60">
+            <label style="margin-top:6px;">أو وقت ثابت (اختياري):</label>
+            <input type="time" id="fixFajr">
+          </div>
+          <div class="iq-box">
+            <div class="iq-title">الظهر</div>
+            <label>التأخير (5-45 د):</label>
+            <input type="number" id="iqDhuhr" min="5" max="45">
+            <label style="margin-top:6px;">أو وقت ثابت (اختياري):</label>
+            <input type="time" id="fixDhuhr">
+          </div>
+          <div class="iq-box">
+            <div class="iq-title">العصر</div>
+            <label>التأخير (5-45 د):</label>
+            <input type="number" id="iqAsr" min="5" max="45">
+            <label style="margin-top:6px;">أو وقت ثابت (اختياري):</label>
+            <input type="time" id="fixAsr">
+          </div>
+          <div class="iq-box">
+            <div class="iq-title">المغرب</div>
+            <label>التأخير (3-30 د):</label>
+            <input type="number" id="iqMaghrib" min="3" max="30">
+            <label style="margin-top:6px;">أو وقت ثابت (اختياري):</label>
+            <input type="time" id="fixMaghrib">
+          </div>
+          <div class="iq-box">
+            <div class="iq-title">العشاء</div>
+            <label>التأخير (5-45 د):</label>
+            <input type="number" id="iqIsha" min="5" max="45">
+            <label style="margin-top:6px;">أو وقت ثابت (اختياري):</label>
+            <input type="time" id="fixIsha">
+          </div>
+          <div class="iq-box">
+            <div class="iq-title">خطبة الجمعة</div>
+            <label>المدة (15-90 د):</label>
+            <input type="number" id="iqJumuah" min="15" max="90">
+            <label style="margin-top:6px;">أو وقت ثابت (اختياري):</label>
+            <input type="time" id="fixJumuah">
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>⏱️ معايرة أوقات الصلاة بالدقائق (Offsets ±60)</h2>
-      <div class="row">
-        <div class="form-group">
-          <label>الفجر:</label>
-          <input type="number" id="offFajr" min="-60" max="60">
+      <div class="card">
+        <div class="card-header"><h2>🎨 المظهر والعرض البصري</h2></div>
+        <div class="row">
+          <div class="form-group">
+            <label>القالب البصري:</label>
+            <select id="watchFaceTemplate">
+              <option value="classicAstrolabe">الأسطرلاب الكلاسيكي المتوازن</option>
+              <option value="modernHorizontal">الشريط الأفقي العصري</option>
+              <option value="grandClock">الساعة الملكية الكبرى</option>
+              <option value="traditionalMinbar">المحراب الأندلسي التقليدي</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>الطابع اللوني:</label>
+            <select id="colorTheme">
+              <option value="kiswahBlack">سواد الكسوة الشريفة — OLED (الافتراضي)</option>
+              <option value="royalEmerald">الزمرد الملكي الذهبي</option>
+              <option value="midnightSapphire">الياقوت الأزرق الليلي</option>
+              <option value="andalusianOnyx">العقيق الأندلسي الداكن</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group">
-          <label>الشروق:</label>
-          <input type="number" id="offSunrise" min="-60" max="60">
+        <div class="row">
+          <div class="form-group">
+            <label>الخط القرآني للأدعية:</label>
+            <select id="islamicFont">
+              <option value="amiriQuran">الخط القرآني (Amiri Quran)</option>
+              <option value="scheherazadeNew">خط شهرزاد المطور</option>
+              <option value="amiri">خط النسخ التراثي (Amiri)</option>
+              <option value="arefRuqaa">خط الرقعة الأصيل</option>
+              <option value="cairo">الخط الحديث (Cairo)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>مقياس الشاشة:</label>
+            <select id="uiScaleFactor">
+              <option value="0.80">80% - صغير (720p)</option>
+              <option value="0.90">90% - مدمج</option>
+              <option value="1.00">100% - قياسي افتراضي</option>
+              <option value="1.10">110% - كبير</option>
+              <option value="1.20">120% - فائق الوضوح (4K)</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group">
-          <label>الظهر:</label>
-          <input type="number" id="offDhuhr" min="-60" max="60">
+        <div class="row">
+          <div class="form-group">
+            <label>مدة صلاة الجماعة (5-45 د):</label>
+            <input type="number" id="blackoutDurationMinutes" min="5" max="45">
+          </div>
+          <div class="form-group">
+            <label>مدة الأذكار (2-15 د):</label>
+            <input type="number" id="adhkarDurationMinutes" min="2" max="15">
+          </div>
+          <div class="form-group">
+            <label>تعديل الهجري (-2 إلى +2):</label>
+            <input type="number" id="hijriOffsetDays" min="-2" max="2">
+          </div>
         </div>
-        <div class="form-group">
-          <label>العصر:</label>
-          <input type="number" id="offAsr" min="-60" max="60">
+        <div class="toggle-row">
+          <span>وضع الشاشة الخافتة أثناء الصلاة</span>
+          <input type="checkbox" id="blackoutDimMode">
         </div>
-        <div class="form-group">
-          <label>المغرب:</label>
-          <input type="number" id="offMaghrib" min="-60" max="60">
+        <div class="toggle-row">
+          <span>إظهار الثواني في الساعة</span>
+          <input type="checkbox" id="showSeconds">
         </div>
-        <div class="form-group">
-          <label>العشاء:</label>
-          <input type="number" id="offIsha" min="-60" max="60">
+        <div class="toggle-row">
+          <span>إظهار التاريخ الميلادي</span>
+          <input type="checkbox" id="showGregorianDate">
+        </div>
+        <div class="toggle-row">
+          <span>إظهار الإمساك والإفطار في الصيام</span>
+          <input type="checkbox" id="showFastingTimes">
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>🕌 صلاة الجماعة والأذكار والتقويم</h2>
-      <div class="row">
+      <div class="card">
+        <div class="card-header"><h2>🔒 تغيير رمز PIN (اختياري)</h2></div>
         <div class="form-group">
-          <label>مدة صلاة الجماعة (دقائق):</label>
-          <input type="number" id="blackoutDurationMinutes" min="5" max="45">
-        </div>
-        <div class="form-group">
-          <label>مدة أذكار ما بعد الصلاة (دقائق):</label>
-          <input type="number" id="adhkarDurationMinutes" min="2" max="15">
-        </div>
-        <div class="form-group">
-          <label>تعديل التاريخ الهجري (-2 إلى +2):</label>
-          <input type="number" id="hijriOffsetDays" min="-2" max="2">
+          <label>اتركه فارغاً للإبقاء على الرمز الحالي، أو أدخل 4 أرقام جديدة:</label>
+          <input type="text" id="pinCode" maxlength="4" pattern="[0-9]{4}" placeholder="اتركه فارغاً لعدم التغيير">
         </div>
       </div>
-      <div class="toggle-row">
-        <span>وضع الشاشة الخافتة أثناء الصلاة (بدلاً من الإسود التام):</span>
-        <input type="checkbox" id="blackoutDimMode">
-      </div>
-    </div>
 
-    <div class="card">
-      <h2>🎨 المظهر والعرض البصري</h2>
-      <div class="row">
-        <div class="form-group">
-          <label>القالب البصري للشاشة:</label>
-          <select id="watchFaceTemplate">
-            <option value="classicAstrolabe">الأسطرلاب الكلاسيكي (افتراضي متوازن)</option>
-            <option value="modernHorizontal">الأفقي العصري (شريط سفلي عريض)</option>
-            <option value="grandClock">الساعة الكبرى الفخمة</option>
-            <option value="traditionalMinbar">المنبر التراثي الأندلسي</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>النسق اللوني:</label>
-          <select id="colorTheme">
-            <option value="royalEmerald">الزمرد الملكي (الأخضر والذهب)</option>
-            <option value="andalusianOnyx">العقيق الأندلسي (الفحم والعنبر)</option>
-            <option value="kiswahBlack">الكسوة الشريفة (OLED والذهب)</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="form-group">
-          <label>الخط القرآني للأدعية:</label>
-          <select id="islamicFont">
-            <option value="amiriQuran">الخط القرآني (Amiri Quran)</option>
-            <option value="scheherazadeNew">خط شهرزاد المطور</option>
-            <option value="amiri">خط النسخ التراثي (Amiri)</option>
-            <option value="arefRuqaa">خط الرقعة الأصيل</option>
-            <option value="cairo">الخط الحديث (Cairo)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>مقياس الواجهة:</label>
-          <select id="uiScaleFactor">
-            <option value="0.80">80% - شاشات 720p HD</option>
-            <option value="0.90">90% - مدمج متناسق</option>
-            <option value="1.00">100% - قياسي افتراضي</option>
-            <option value="1.10">110% - شاشات 4K ومساجد واسعة</option>
-          </select>
-        </div>
-      </div>
-      <div class="toggle-row">
-        <span>إظهار الثواني في الساعة:</span>
-        <input type="checkbox" id="showSeconds">
-      </div>
-      <div class="toggle-row">
-        <span>إظهار التاريخ الميلادي:</span>
-        <input type="checkbox" id="showGregorianDate">
-      </div>
-      <div class="toggle-row">
-        <span>إظهار أوقات الإمساك والإفطار في مواسم الصيام:</span>
-        <input type="checkbox" id="showFastingTimes">
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>🔒 رمز PIN الأمان</h2>
-      <div class="form-group">
-        <label>رمز PIN للتحكم (4 أرقام):</label>
-        <input type="text" id="pinCode" maxlength="4" pattern="[0-9]{4}">
-      </div>
-    </div>
-
-    <button type="submit" class="btn-gold" style="width: 100%; padding: 16px; font-size: 1.1rem; margin-bottom: 24px;">
-      💾 حفظ وتطبيق الإعدادات على الشاشة فوراً
-    </button>
-  </form>
+      <button type="submit" class="btn-gold" style="width:100%;padding:15px;font-size:1.05rem;margin-bottom:20px;">
+        💾 حفظ وتطبيق الإعدادات على التلفاز فوراً
+      </button>
+    </form>
+  </div>
 
   <footer>
-    منارة المساجد — نظام التلفاز وإدارة مواقيت الصلاة الجزائري • متصل محلياً
+    منارة المساجد — نظام التلفاز الجزائري لمواقيت الصلاة • احفظ هذه الصفحة في المفضلة للوصول السريع
   </footer>
 </div>
 
 <div id="toast" class="toast">✓ تم تطبيق التعديل بنجاح</div>
 
 <script>
-const TOKEN = "$token" || new URLSearchParams(window.location.search).get('token') || '';
+const URL_TOKEN = "$token" || new URLSearchParams(window.location.search).get('token') || '';
+if (URL_TOKEN) {
+  try { localStorage.setItem('mosque_admin_token', URL_TOKEN); } catch (_) {}
+}
+let TOKEN = URL_TOKEN || (function(){ try { return localStorage.getItem('mosque_admin_token') || ''; } catch (_) { return ''; } })();
+let SAVED_PIN = (function(){ try { return localStorage.getItem('mosque_admin_pin') || ''; } catch (_) { return ''; } })();
+let CURRENT_OFFSETS = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
 
 const WILAYAS = [
   [1, "أدرار"], [2, "الشلف"], [3, "الأغواط"], [4, "أم البواقي"], [5, "باتنة"],
@@ -1019,6 +1259,20 @@ const WILAYAS = [
   [56, "جانت"], [57, "المغير"], [58, "المنيعة"]
 ];
 
+function authHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (TOKEN) h['X-Admin-Token'] = TOKEN;
+  if (SAVED_PIN) h['X-Pin-Code'] = SAVED_PIN;
+  return h;
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
 function initWilayas() {
   const sel = document.getElementById('selectedWilayaCode');
   sel.innerHTML = WILAYAS.map(([code, name]) =>
@@ -1031,7 +1285,8 @@ function showToast(msg, isError = false) {
   t.textContent = msg;
   t.className = isError ? 'toast error' : 'toast';
   t.style.display = 'block';
-  setTimeout(() => { t.style.display = 'none'; }, 3000);
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
 }
 
 function formatCountdown(sec) {
@@ -1043,11 +1298,107 @@ function formatCountdown(sec) {
   return `\${m.toString().padStart(2, '0')}:\${s.toString().padStart(2, '0')}`;
 }
 
+function renderPrayers(prayers) {
+  if (!Array.isArray(prayers) || prayers.length === 0) return;
+  const container = document.getElementById('prayerList');
+  container.innerHTML = prayers.map(p => {
+    CURRENT_OFFSETS[p.key] = p.offset || 0;
+    const rowCls = p.isCurrent ? 'prayer-row current' : (p.isNext ? 'prayer-row next' : 'prayer-row');
+    const tag = p.isCurrent ? '<span class="p-tag">★ الآن</span>' : (p.isNext ? '<span class="p-tag">✦ القادمة</span>' : '');
+    const iqText = p.iqamah
+      ? (p.fixedIqamah ? `الإقامة \${p.iqamah} (ثابت)` : `الإقامة \${p.iqamah} (+\${p.iqamahDelay} د)`)
+      : 'الشروق';
+    const offVal = p.offset || 0;
+    const offStr = offVal === 0 ? '0 د' : (offVal > 0 ? `+\${offVal} د` : `\${offVal} د`);
+    const offCls = offVal !== 0 ? 'offset-pill nonzero' : 'offset-pill';
+    return `<div class="\${rowCls}">
+      <div class="p-name-wrap">
+        <span class="p-name">\${p.nameAr}</span>
+        \${tag}
+      </div>
+      <div class="p-times">
+        <div class="p-adhan">\${p.adhan}</div>
+        <div class="p-iqamah">\${iqText}</div>
+      </div>
+      <div class="p-stepper">
+        <button type="button" class="step-btn" onclick="adjustOffset('\${p.key}', -1)">−</button>
+        <div class="\${offCls}">\${offStr}</div>
+        <button type="button" class="step-btn" onclick="adjustOffset('\${p.key}', 1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function adjustOffset(prayerKey, delta) {
+  const nextVal = Math.max(-60, Math.min(60, (CURRENT_OFFSETS[prayerKey] || 0) + delta));
+  const updatedOffsets = { ...CURRENT_OFFSETS, [prayerKey]: nextVal };
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ token: TOKEN, pin: SAVED_PIN, settings: { offsets: updatedOffsets } })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      if (data.prayers) renderPrayers(data.prayers);
+      showToast(`✓ تم تحديث المعايرة (\${nextVal > 0 ? '+' + nextVal : nextVal} د)`);
+      fetchStatus();
+    } else {
+      if (res.status === 403) document.getElementById('authBar').classList.add('show');
+      showToast(data.error || 'يرجى إدخال رمز PIN أولاً', true);
+    }
+  } catch (e) {
+    showToast('تعذر الاتصال بشاشة التلفاز', true);
+  }
+}
+
+async function resetAllOffsets() {
+  const zero = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ token: TOKEN, pin: SAVED_PIN, settings: { offsets: zero } })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      if (data.prayers) renderPrayers(data.prayers);
+      showToast('✓ تمت إعادة ضبط جميع المعايرات إلى 0');
+      fetchStatus();
+    } else {
+      if (res.status === 403) document.getElementById('authBar').classList.add('show');
+      showToast(data.error || 'فشل إعادة الضبط', true);
+    }
+  } catch (e) {
+    showToast('تعذر الاتصال بالتلفاز', true);
+  }
+}
+
+async function unlockWithPin() {
+  const pin = document.getElementById('loginPin').value.trim();
+  if (!/^\\d{4}\$/.test(pin)) {
+    showToast('أدخل 4 أرقام صحيحة', true);
+    return;
+  }
+  SAVED_PIN = pin;
+  try { localStorage.setItem('mosque_admin_pin', pin); } catch (_) {}
+  const ok = await fetchSettings();
+  if (ok) {
+    document.getElementById('authBar').classList.remove('show');
+    showToast('✓ تم فتح لوحة التحكم وحفظ الدخول');
+  } else {
+    showToast('رمز PIN غير صحيح', true);
+  }
+}
+
 async function fetchStatus() {
   try {
     const res = await fetch('/api/status?token=' + encodeURIComponent(TOKEN));
     if (!res.ok) return;
     const data = await res.json();
+    const badge = document.getElementById('tvConnectionBadge');
+    badge.className = 'badge online';
+    badge.textContent = '● متصل بشاشة التلفاز';
     document.getElementById('stTime').textContent = data.effectiveTime || '--:--:--';
     document.getElementById('stState').textContent = data.displayStateAr || 'الرئيسية';
     document.getElementById('stNextPrayer').textContent = data.nextPrayerAr || '--';
@@ -1055,40 +1406,59 @@ async function fetchStatus() {
     if (data.mosqueName) {
       document.getElementById('headerMosqueName').textContent = '🕌 ' + data.mosqueName;
     }
+    if (data.hijriDate) {
+      document.getElementById('headerDate').textContent =
+        data.hijriDate + (data.gregorianDate ? '  •  ' + data.gregorianDate : '');
+    }
+    if (data.prayers) {
+      renderPrayers(data.prayers);
+    }
   } catch (e) {
-    console.error('Status fetch error', e);
+    const badge = document.getElementById('tvConnectionBadge');
+    badge.className = 'badge offline';
+    badge.textContent = '● غير متصل بالتلفاز';
   }
 }
 
 async function fetchSettings() {
   try {
-    const res = await fetch('/api/settings?token=' + encodeURIComponent(TOKEN));
-    if (!res.ok) return;
+    const res = await fetch('/api/settings?token=' + encodeURIComponent(TOKEN), {
+      headers: authHeaders()
+    });
+    if (res.status === 403) {
+      document.getElementById('authBar').classList.add('show');
+      return false;
+    }
+    if (!res.ok) return false;
+    document.getElementById('authBar').classList.remove('show');
     const { settings } = await res.json();
-    if (!settings) return;
+    if (!settings) return false;
 
     document.getElementById('mosqueName').value = settings.mosqueName || '';
     document.getElementById('marqueeText').value = settings.marqueeText || '';
+    document.getElementById('quickMarquee').value = settings.marqueeText || '';
     document.getElementById('selectedWilayaCode').value = settings.selectedWilayaCode || 16;
     document.getElementById('selectedCommuneName').value = settings.selectedCommuneName || '';
-    document.getElementById('pinCode').value = settings.pinCode || '0000';
 
     if (settings.iqamahDelays) {
-      document.getElementById('iqFajr').value = settings.iqamahDelays.fajr || 20;
-      document.getElementById('iqDhuhr').value = settings.iqamahDelays.dhuhr || 15;
-      document.getElementById('iqAsr').value = settings.iqamahDelays.asr || 15;
-      document.getElementById('iqMaghrib').value = settings.iqamahDelays.maghrib || 5;
-      document.getElementById('iqIsha').value = settings.iqamahDelays.isha || 15;
-      document.getElementById('iqJumuah').value = settings.iqamahDelays.jumuah || 40;
+      const iq = settings.iqamahDelays;
+      const ft = iq.fixedTimes || {};
+      document.getElementById('iqFajr').value = iq.fajr || 20;
+      document.getElementById('iqDhuhr').value = iq.dhuhr || 15;
+      document.getElementById('iqAsr').value = iq.asr || 15;
+      document.getElementById('iqMaghrib').value = iq.maghrib || 5;
+      document.getElementById('iqIsha').value = iq.isha || 15;
+      document.getElementById('iqJumuah').value = iq.jumuah || 40;
+      document.getElementById('fixFajr').value = ft.fajr || '';
+      document.getElementById('fixDhuhr').value = ft.dhuhr || '';
+      document.getElementById('fixAsr').value = ft.asr || '';
+      document.getElementById('fixMaghrib').value = ft.maghrib || '';
+      document.getElementById('fixIsha').value = ft.isha || '';
+      document.getElementById('fixJumuah').value = ft.jumuah || '';
     }
 
     if (settings.offsets) {
-      document.getElementById('offFajr').value = settings.offsets.fajr || 0;
-      document.getElementById('offSunrise').value = settings.offsets.sunrise || 0;
-      document.getElementById('offDhuhr').value = settings.offsets.dhuhr || 0;
-      document.getElementById('offAsr').value = settings.offsets.asr || 0;
-      document.getElementById('offMaghrib').value = settings.offsets.maghrib || 0;
-      document.getElementById('offIsha').value = settings.offsets.isha || 0;
+      CURRENT_OFFSETS = { ...CURRENT_OFFSETS, ...settings.offsets };
     }
 
     document.getElementById('blackoutDurationMinutes').value = settings.blackoutDurationMinutes || 20;
@@ -1097,14 +1467,37 @@ async function fetchSettings() {
     document.getElementById('hijriOffsetDays').value = settings.hijriOffsetDays || 0;
 
     document.getElementById('watchFaceTemplate').value = settings.watchFaceTemplate || 'classicAstrolabe';
-    document.getElementById('colorTheme').value = settings.colorTheme || 'royalEmerald';
+    document.getElementById('colorTheme').value = settings.colorTheme || 'kiswahBlack';
     document.getElementById('islamicFont').value = settings.islamicFont || 'amiriQuran';
     document.getElementById('uiScaleFactor').value = (settings.uiScaleFactor || 1.0).toFixed(2);
     document.getElementById('showSeconds').checked = settings.showSeconds !== false;
     document.getElementById('showGregorianDate').checked = settings.showGregorianDate !== false;
     document.getElementById('showFastingTimes').checked = settings.showFastingTimes !== false;
+    return true;
   } catch (e) {
     console.error('Settings fetch error', e);
+    return false;
+  }
+}
+
+async function publishQuickAnnouncement() {
+  const txt = document.getElementById('quickMarquee').value.trim();
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ token: TOKEN, pin: SAVED_PIN, settings: { marqueeText: txt } })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('marqueeText').value = txt;
+      showToast('✓ تم نشر الإعلان على شاشة المسجد فوراً');
+    } else {
+      if (res.status === 403) document.getElementById('authBar').classList.add('show');
+      showToast(data.error || 'فشل نشر الإعلان', true);
+    }
+  } catch (e) {
+    showToast('تعذر الاتصال بالتلفاز', true);
   }
 }
 
@@ -1112,17 +1505,15 @@ async function sendAction(action, extra = {}) {
   try {
     const res = await fetch('/api/action', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Token': TOKEN
-      },
-      body: JSON.stringify({ action, token: TOKEN, ...extra })
+      headers: authHeaders(),
+      body: JSON.stringify({ action, token: TOKEN, pin: SAVED_PIN, ...extra })
     });
     const data = await res.json();
     if (res.ok) {
       showToast(data.message || 'تم تنفيذ الأمر');
       fetchStatus();
     } else {
+      if (res.status === 403) document.getElementById('authBar').classList.add('show');
       showToast(data.error || 'فشل تنفيذ الأمر', true);
     }
   } catch (e) {
@@ -1132,13 +1523,18 @@ async function sendAction(action, extra = {}) {
 
 async function saveSettings(e) {
   e.preventDefault();
+  const fixedTimes = {};
+  [['fajr','fixFajr'],['dhuhr','fixDhuhr'],['asr','fixAsr'],['maghrib','fixMaghrib'],['isha','fixIsha'],['jumuah','fixJumuah']].forEach(([k, id]) => {
+    const v = document.getElementById(id).value.trim();
+    if (v) fixedTimes[k] = v;
+  });
 
+  const newPin = document.getElementById('pinCode').value.trim();
   const settingsPayload = {
     mosqueName: document.getElementById('mosqueName').value.trim(),
     marqueeText: document.getElementById('marqueeText').value.trim(),
     selectedWilayaCode: parseInt(document.getElementById('selectedWilayaCode').value, 10),
     selectedCommuneName: document.getElementById('selectedCommuneName').value.trim() || null,
-    pinCode: document.getElementById('pinCode').value.trim(),
     blackoutDurationMinutes: parseInt(document.getElementById('blackoutDurationMinutes').value, 10),
     blackoutDimMode: document.getElementById('blackoutDimMode').checked,
     adhkarDurationMinutes: parseInt(document.getElementById('adhkarDurationMinutes').value, 10),
@@ -1157,35 +1553,31 @@ async function saveSettings(e) {
       maghrib: parseInt(document.getElementById('iqMaghrib').value, 10),
       isha: parseInt(document.getElementById('iqIsha').value, 10),
       jumuah: parseInt(document.getElementById('iqJumuah').value, 10),
+      fixedTimes: fixedTimes,
     },
-    offsets: {
-      fajr: parseInt(document.getElementById('offFajr').value, 10),
-      sunrise: parseInt(document.getElementById('offSunrise').value, 10),
-      dhuhr: parseInt(document.getElementById('offDhuhr').value, 10),
-      asr: parseInt(document.getElementById('offAsr').value, 10),
-      maghrib: parseInt(document.getElementById('offMaghrib').value, 10),
-      isha: parseInt(document.getElementById('offIsha').value, 10),
-    }
+    offsets: CURRENT_OFFSETS
   };
+  if (newPin) settingsPayload.pinCode = newPin;
 
   try {
     const res = await fetch('/api/settings', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Token': TOKEN
-      },
-      body: JSON.stringify({
-        token: TOKEN,
-        pin: document.getElementById('pinCode').value.trim(),
-        settings: settingsPayload
-      })
+      headers: authHeaders(),
+      body: JSON.stringify({ token: TOKEN, pin: SAVED_PIN, settings: settingsPayload })
     });
     const data = await res.json();
     if (res.ok) {
+      if (newPin) {
+        SAVED_PIN = newPin;
+        try { localStorage.setItem('mosque_admin_pin', newPin); } catch (_) {}
+        document.getElementById('pinCode').value = '';
+      }
+      if (data.prayers) renderPrayers(data.prayers);
+      document.getElementById('quickMarquee').value = settingsPayload.marqueeText;
       showToast('✓ تم حفظ الإعدادات وتحديث شاشة المسجد بنجاح');
       fetchStatus();
     } else {
+      if (res.status === 403) document.getElementById('authBar').classList.add('show');
       showToast(data.error || 'فشل حفظ الإعدادات', true);
     }
   } catch (e) {
@@ -1193,7 +1585,6 @@ async function saveSettings(e) {
   }
 }
 
-// Initial setup
 initWilayas();
 fetchSettings();
 fetchStatus();

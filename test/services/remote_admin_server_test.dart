@@ -281,5 +281,42 @@ void main() {
       expect(notified, isTrue);
       await provider.stopRemoteAdminServer(persist: false);
     });
+
+    test('GET /api/status and POST /api/settings return live TV prayer timetable with updated offsets', () async {
+      final statusReq = Request('GET', Uri.parse('http://localhost:8899/api/status?token=test_token_12345'));
+      final statusRes = await server.handler(statusReq);
+      expect(statusRes.statusCode, equals(200));
+      final statusData = json.decode(await statusRes.readAsString()) as Map<String, dynamic>;
+      final prayers = statusData['prayers'] as List<dynamic>;
+      expect(prayers.length, equals(6));
+
+      final maghribBefore = prayers.firstWhere((p) => p['key'] == 'maghrib') as Map<String, dynamic>;
+      expect(maghribBefore['adhan'], matches(RegExp(r'^\d{2}:\d{2}$')));
+      expect(maghribBefore['iqamah'], matches(RegExp(r'^\d{2}:\d{2}$')));
+      expect(maghribBefore['offset'], equals(0));
+
+      // Apply +5 min offset to Maghrib via POST /api/settings
+      final updateReq = Request(
+        'POST',
+        Uri.parse('http://localhost:8899/api/settings'),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Token': 'test_token_12345',
+        },
+        body: json.encode({
+          'token': 'test_token_12345',
+          'settings': {
+            'offsets': {'fajr': 0, 'sunrise': 0, 'dhuhr': 0, 'asr': 0, 'maghrib': 5, 'isha': 0},
+          },
+        }),
+      );
+      final updateRes = await server.handler(updateReq);
+      expect(updateRes.statusCode, equals(200));
+      final updateData = json.decode(await updateRes.readAsString()) as Map<String, dynamic>;
+      final updatedPrayers = updateData['prayers'] as List<dynamic>;
+      final maghribAfter = updatedPrayers.firstWhere((p) => p['key'] == 'maghrib') as Map<String, dynamic>;
+      expect(maghribAfter['offset'], equals(5));
+      expect(maghribAfter['adhan'], isNot(equals(maghribBefore['adhan'])));
+    });
   });
 }

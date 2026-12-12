@@ -165,6 +165,8 @@ class _DuaShowcaseScreenState extends State<DuaShowcaseScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<DisplayProvider>();
+    final themePalette = AppTheme.getThemePalette(provider.settings.colorTheme);
     final currentDua = _filteredSupplications.isNotEmpty
         ? _filteredSupplications[_currentIndex]
         : null;
@@ -176,13 +178,13 @@ class _DuaShowcaseScreenState extends State<DuaShowcaseScreen> {
         autofocus: true,
         onKeyEvent: _handleKeyEvent,
         child: Scaffold(
-        backgroundColor: AppTheme.emeraldDeep,
+        backgroundColor: themePalette.backgroundTop,
         body: Stack(
           children: [
             // Background
             Container(
-              decoration: const BoxDecoration(
-                gradient: AppTheme.backgroundGradient,
+              decoration: BoxDecoration(
+                gradient: themePalette.backgroundGradient,
               ),
             ),
             const MandalaBackground(opacity: 0.12),

@@ -156,6 +156,7 @@ class _AdhkarCarouselScreenState extends State<AdhkarCarouselScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DisplayProvider>();
+    final themePalette = AppTheme.getThemePalette(provider.settings.colorTheme);
 
     return Focus(
       focusNode: _focusNode,
@@ -187,12 +188,12 @@ class _AdhkarCarouselScreenState extends State<AdhkarCarouselScreen> {
         return KeyEventResult.ignored;
       },
       child: Scaffold(
-        backgroundColor: AppTheme.emeraldDeep,
+        backgroundColor: themePalette.backgroundTop,
         body: Stack(
           children: [
             Container(
-              decoration: const BoxDecoration(
-                gradient: AppTheme.backgroundGradient,
+              decoration: BoxDecoration(
+                gradient: themePalette.backgroundGradient,
               ),
             ),
             const MandalaBackground(opacity: 0.08),
@@ -211,10 +212,10 @@ class _AdhkarCarouselScreenState extends State<AdhkarCarouselScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.emeraldMid,
+                              color: themePalette.bgLight,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: AppTheme.goldDim.withValues(alpha: 0.5),
+                                color: themePalette.goldDim.withValues(alpha: 0.5),
                                 width: 1,
                               ),
                             ),

@@ -34,7 +34,13 @@ void main() async {
   final prayerRepo = HybridAlgerianPrayerRepository(
     bundledDataSource: bundledDataSource,
   );
-  final savedSettings = await SettingsRepository.load();
+  final hasSaved = await SettingsRepository.hasSavedSettings();
+  var savedSettings = await SettingsRepository.load();
+  // On real TV fresh installs, auto-enable the embedded Web Admin server so it never needs manual launch.
+  if (!hasSaved && !savedSettings.remoteAdminEnabled) {
+    savedSettings = savedSettings.copyWith(remoteAdminEnabled: true);
+    await SettingsRepository.save(savedSettings);
+  }
 
   final displayProvider = DisplayProvider(
     prayerRepo: prayerRepo,
@@ -71,13 +77,19 @@ class MosqueDisplayApp extends StatelessWidget {
       ],
       theme: AppTheme.theme,
       builder: (context, child) {
-        return Shortcuts(
-          shortcuts: const <ShortcutActivator, Intent>{
-            SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
-            SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
-            SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
-          },
-          child: child ?? const SizedBox.shrink(),
+        final uiScale = context.select<DisplayProvider, double>(
+          (p) => p.settings.uiScaleFactor,
+        );
+        return UiScaleScope(
+          scaleFactor: uiScale,
+          child: Shortcuts(
+            shortcuts: const <ShortcutActivator, Intent>{
+              SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+              SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+              SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
+            },
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       home: const MainDashboardScreen(),

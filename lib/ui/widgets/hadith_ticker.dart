@@ -11,6 +11,7 @@ class HadithTicker extends StatefulWidget {
   final double height;
   final String fontKey;
   final Duration itemDuration;
+  final ThemePalette? palette;
 
   /// Large collection of authentic Quranic supplications, prophetic prayers, and hadiths.
   static const List<String> defaultHadiths = [
@@ -57,6 +58,7 @@ class HadithTicker extends StatefulWidget {
     this.height = 52,
     this.fontKey = 'amiriQuran',
     this.itemDuration = const Duration(seconds: 10),
+    this.palette,
   }) : items = items ??
             (text != null && text.trim().isNotEmpty
                 ? [text.trim(), ...defaultHadiths]
@@ -113,7 +115,8 @@ class _HadithTickerState extends State<HadithTicker> {
       child: Container(
         height: widget.height,
         decoration: BoxDecoration(
-          color: AppTheme.emeraldDeep.withValues(alpha: 0.92),
+          color: (widget.palette?.bgDeep ?? AppTheme.emeraldDeep)
+              .withValues(alpha: 0.94),
         ),
         child: Stack(
           alignment: Alignment.center,

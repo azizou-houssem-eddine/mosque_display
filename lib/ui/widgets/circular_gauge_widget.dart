@@ -77,6 +77,13 @@ class _CircularGaugeWidgetState extends State<CircularGaugeWidget>
       animation: _pulseAnim,
       builder: (context, child) {
         final glowScale = isPulsing ? _pulseAnim.value : 1.0;
+        final outerRadius = (widget.size / 2 - 10).clamp(20.0, double.infinity);
+        final trackWidth = outerRadius * 0.125;
+        final innerDialRadius =
+            (outerRadius - trackWidth - 12).clamp(20.0, outerRadius);
+        final safeInnerWidth = (innerDialRadius * 2 * 0.84).clamp(60.0, widget.size * 0.68);
+        final safeInnerHeight = (innerDialRadius * 2 * 0.78).clamp(60.0, widget.size * 0.64);
+
         return SizedBox(
           width: widget.size,
           height: widget.size,
@@ -116,85 +123,97 @@ class _CircularGaugeWidgetState extends State<CircularGaugeWidget>
                 ),
               ),
 
-              // Centre Display Content
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: widget.size * 0.12),
+              // Centre Display Content — strictly bounded inside the inner dial ring
+              SizedBox(
+                width: safeInnerWidth,
+                height: safeInnerHeight,
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Small elegant top label
-                    Text(
-                      'الوَقْتُ المُتَبَقِّي',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: (widget.size * 0.048).clamp(12.0, 32.0),
-                        color: goldDim.withValues(alpha: 0.90),
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.2,
-                      ),
-                      textDirection: TextDirection.rtl,
-                    ),
-                    const SizedBox(height: 2),
-
-                    // Big digital countdown clock
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        widget.centerLabel,
+                        'الوَقْتُ المُتَبَقِّي',
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          fontSize: widget.size * 0.21,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: (widget.size * 0.006).clamp(1.5, 4.0),
-                          shadows: [
-                            Shadow(
-                              color: AppTheme.goldPrimary.withValues(alpha: 0.70),
-                              blurRadius: (widget.size * 0.05).clamp(12.0, 36.0),
-                            ),
-                            Shadow(
-                              color: Colors.black87,
-                              blurRadius: (widget.size * 0.035).clamp(8.0, 24.0),
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                          fontSize: (widget.size * 0.044).clamp(11.0, 28.0),
+                          color: goldDim.withValues(alpha: 0.92),
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
                         ),
-                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ),
+                    SizedBox(height: (widget.size * 0.008).clamp(2.0, 8.0)),
+
+                    // Big digital countdown clock (auto-scaled strictly inside inner ring)
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          widget.centerLabel,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: widget.size * 0.175,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.08,
+                            letterSpacing: (widget.size * 0.004).clamp(1.0, 3.0),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            shadows: [
+                              Shadow(
+                                color: goldPrimary.withValues(alpha: 0.65),
+                                blurRadius: (widget.size * 0.045).clamp(10.0, 32.0),
+                              ),
+                              Shadow(
+                                color: Colors.black87,
+                                blurRadius: (widget.size * 0.03).clamp(6.0, 20.0),
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
 
                     // Subtitle in an illuminated royal pill badge
                     if (widget.subtitle != null) ...[
-                      SizedBox(height: (widget.size * 0.016).clamp(4.0, 12.0)),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: (widget.size * 0.048).clamp(10.0, 36.0),
-                          vertical: (widget.size * 0.012).clamp(3.0, 10.0),
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.goldDim.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: AppTheme.goldPrimary.withValues(alpha: 0.85),
-                            width: (widget.size * 0.0035).clamp(1.0, 2.5),
+                      SizedBox(height: (widget.size * 0.018).clamp(4.0, 12.0)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: (widget.size * 0.044).clamp(10.0, 32.0),
+                            vertical: (widget.size * 0.010).clamp(3.0, 9.0),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.goldPrimary.withValues(alpha: 0.25),
-                              blurRadius: (widget.size * 0.03).clamp(8.0, 22.0),
+                          decoration: BoxDecoration(
+                            color: goldDim.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: goldPrimary.withValues(alpha: 0.85),
+                              width: (widget.size * 0.0035).clamp(1.0, 2.5),
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          widget.subtitle!,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: (widget.size * 0.056).clamp(13.0, 36.0),
-                            color: AppTheme.goldPrimary,
-                            fontWeight: FontWeight.w700,
+                            boxShadow: [
+                              BoxShadow(
+                                color: goldPrimary.withValues(alpha: 0.25),
+                                blurRadius: (widget.size * 0.03).clamp(8.0, 22.0),
+                              ),
+                            ],
                           ),
-                          textAlign: TextAlign.center,
-                          textDirection: TextDirection.rtl,
+                          child: Text(
+                            widget.subtitle!,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: (widget.size * 0.048).clamp(11.0, 32.0),
+                              color: goldPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                          ),
                         ),
                       ),
                     ],

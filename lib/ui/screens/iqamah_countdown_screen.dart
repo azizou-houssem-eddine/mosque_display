@@ -28,6 +28,7 @@ class _IqamahCountdownScreenState extends State<IqamahCountdownScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DisplayProvider>();
+    final themePalette = AppTheme.getThemePalette(provider.settings.colorTheme);
     final isAdhanAlert = provider.displayState == DisplayState.adhanAlert;
     final isIqamah = provider.displayState == DisplayState.iqamahCountdown;
 
@@ -69,18 +70,18 @@ class _IqamahCountdownScreenState extends State<IqamahCountdownScreen> {
         backgroundColor: Colors.black,
         body: Stack(
           children: [
-            // Deep radial emerald-gold background
+            // Active theme radial background (pure OLED black in Kiswah Black)
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: Alignment.center,
-                  radius: 1.1,
+                  radius: 1.15,
                   colors: [
-                    Color(0xFF0A3326),
-                    Color(0xFF041912),
+                    themePalette.bgMid,
+                    themePalette.bgDeep,
                     Colors.black,
                   ],
-                  stops: [0.0, 0.65, 1.0],
+                  stops: const [0.0, 0.65, 1.0],
                 ),
               ),
             ),
@@ -170,7 +171,56 @@ class _IqamahCountdownScreenState extends State<IqamahCountdownScreen> {
                             subtitle: 'حَتَّى الإِقَامَةِ',
                             size: gaugeSize,
                             segments: 60,
+                            palette: themePalette,
                           ),
+
+                        if (isIqamah && remaining.inSeconds <= 60) ...[
+                          SizedBox(height: scale.scaleLayout(8, min: 4, max: 16)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: scale.scaleLayout(28, min: 14, max: 48),
+                                vertical: scale.scaleLayout(8, min: 4, max: 14),
+                              ),
+                              decoration: BoxDecoration(
+                                color: themePalette.goldPrimary.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: themePalette.goldPrimary,
+                                  width: 2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: themePalette.goldPrimary.withValues(alpha: 0.35),
+                                    blurRadius: 16,
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.phonelink_erase,
+                                    color: themePalette.goldPrimary,
+                                    size: scale.scaleFont(24, min: 16, max: 40),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'استووا وتراصّوا — يرجى إغلاق الهواتف النقالة',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: scale.scaleFont(24, min: 15, max: 42),
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                    textDirection: TextDirection.rtl,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
 
                         const Spacer(flex: 1),
 
@@ -323,7 +373,7 @@ class _IqamahCountdownScreenState extends State<IqamahCountdownScreen> {
         case OccasionType.ashura:
           badgeTitle = '✦ دُعَاءُ وَفَضَائِلُ يَوْمِ عَاشُورَاءَ ✦';
           mainDua = occasion.primaryDuaAr ??
-              '«اللَّهُمَّ يَا فَاَرِجَ الْهَمِّ، وَيَا كَاشِفَ الْغَمِّ، نَجِّنَا وَاغْفِرْ لَنَا مَغْفِرَةً تُطَهِّرُ بِهَا قُلُوبَنَا»';
+              '«اللَّهُمَّ يَا فَارِجَ الْهَمِّ، وَيَا كَاشِفَ الْغَمِّ، نَجِّنَا وَاغْفِرْ لَنَا مَغْفِرَةً تُطَهِّرُ بِهَا قُلُوبَنَا»';
           attribution = occasion.hadithAr ??
               '«صِيَامُ يَوْمِ عَاشُورَاءَ أَحْتَسِبُ عَلَى اللهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ»';
           break;

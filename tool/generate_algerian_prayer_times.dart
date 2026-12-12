@@ -36,7 +36,11 @@ void main() async {
     final params = CalculationParameters(fajrAngle: 18.0, ishaAngle: 17.0);
     params.madhab = Madhab.shafi;
     params.highLatitudeRule = HighLatitudeRule.middle_of_the_night;
-    params.adjustments.asr = lat >= 36.0 ? 2 : 1;
+    // Official MARW / CRAAG ministerial precautionary margins:
+    params.adjustments.dhuhr = 1;
+    params.adjustments.asr = 1;
+    params.adjustments.maghrib = 4;
+    params.adjustments.isha = 1;
 
     for (int month = 1; month <= 12; month++) {
       final int daysInCurrentMonth = daysInMonths[month - 1];
@@ -67,12 +71,12 @@ void main() async {
     }
   }
 
-  // Verify benchmark wilayas on 10-06
+  // Verify benchmark wilayas on 10-06 (with MARW/CRAAG precautionary margins)
   final benchmarks = {
-    '16': ['05:21', '06:47', '12:36', '15:54', '18:24', '19:45'],
-    '31': ['05:37', '07:01', '12:51', '16:09', '18:39', '19:59'],
-    '25': ['05:07', '06:33', '12:22', '15:40', '18:10', '19:30'],
-    '30': ['05:15', '06:36', '12:27', '15:47', '18:17', '19:34'],
+    '16': ['05:21', '06:47', '12:37', '15:53', '18:28', '19:46'],
+    '31': ['05:37', '07:01', '12:52', '16:09', '18:43', '20:00'],
+    '25': ['05:07', '06:33', '12:23', '15:39', '18:14', '19:31'],
+    '30': ['05:15', '06:36', '12:28', '15:47', '18:21', '19:35'],
   };
 
   for (final entry in benchmarks.entries) {

@@ -351,12 +351,12 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                           ),
                           decoration: isFocused
                               ? BoxDecoration(
-                                  color: AppTheme.emeraldMid.withValues(alpha: 0.9),
+                                  color: themePalette.bgMid.withValues(alpha: 0.92),
                                   borderRadius: BorderRadius.circular(scale.scale(14, min: 8, max: 20)),
-                                  border: Border.all(color: AppTheme.focusBorder, width: 2.5),
+                                  border: Border.all(color: themePalette.primaryAccent, width: 2.5),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppTheme.goldPrimary.withValues(alpha: 0.7),
+                                      color: themePalette.primaryAccent.withValues(alpha: 0.65),
                                       blurRadius: 14,
                                       spreadRadius: 1,
                                     ),
@@ -369,16 +369,16 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               Container(
                                 padding: EdgeInsets.all(scale.scale(7, min: 5, max: 14)),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.emeraldMid,
+                                  color: themePalette.bgLight,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AppTheme.goldDim.withValues(alpha: 0.6),
+                                    color: themePalette.goldDim.withValues(alpha: 0.6),
                                     width: 1,
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.mosque,
-                                  color: AppTheme.goldPrimary,
+                                  color: themePalette.primaryAccent,
                                   size: scale.scale(20, min: 16, max: 36),
                                 ),
                               ),
@@ -388,7 +388,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                 style: TextStyle(
                                   fontFamily: 'Amiri',
                                   fontSize: scale.scale(32, min: 22, max: 56),
-                                  color: AppTheme.goldPrimary,
+                                  color: themePalette.primaryAccent,
                                   fontWeight: FontWeight.w700,
                                   shadows: const [
                                     Shadow(
@@ -407,15 +407,15 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                   vertical: scale.scale(4, min: 2, max: 8),
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.emeraldMid.withValues(alpha: 0.9),
+                                  color: themePalette.bgLight.withValues(alpha: 0.9),
                                   borderRadius: BorderRadius.circular(scale.scale(10, min: 8, max: 18)),
                                   border: Border.all(
-                                    color: AppTheme.goldDim.withValues(alpha: 0.55),
+                                    color: themePalette.goldDim.withValues(alpha: 0.55),
                                     width: 1.2,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppTheme.goldPrimary.withValues(alpha: 0.12),
+                                      color: themePalette.primaryAccent.withValues(alpha: 0.12),
                                       blurRadius: 8,
                                     ),
                                   ],
@@ -427,7 +427,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                   style: TextStyle(
                                     fontFamily: 'Cairo',
                                     fontSize: scale.scale(16, min: 12, max: 28),
-                                    color: AppTheme.goldPrimary,
+                                    color: themePalette.primaryAccent,
                                     fontWeight: FontWeight.w600,
                                   ),
                                   textDirection: TextDirection.rtl,
@@ -526,49 +526,96 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
             ),
           ),
 
-          // High-Contrast TV Digital Clock (Visible from 15m)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: scale.scale(22, min: 14, max: 44),
-                  vertical: scale.scale(4, min: 2, max: 10),
-                ),
-                decoration: BoxDecoration(
-                  color: themePalette.backgroundTop.withValues(alpha: 0.75),
-                  borderRadius: BorderRadius.circular(scale.scale(16, min: 12, max: 28)),
-                  border: Border.all(
-                    color: themePalette.borderSoft,
-                    width: scale.scale(1.4, min: 1.0, max: 2.8),
+          // Center: Prominent 15m-Readable Hijri & Gregorian Date Display
+          Flexible(
+            flex: 3,
+            fit: FlexFit.loose,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: scale.scale(10, min: 4, max: 18)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: scale.scale(24, min: 14, max: 44),
+                    vertical: scale.scale(6, min: 4, max: 14),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: themePalette.glowAccent,
-                      blurRadius: scale.scale(20, min: 12, max: 40),
-                      spreadRadius: 1,
+                  decoration: BoxDecoration(
+                    color: themePalette.backgroundTop.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(scale.scale(16, min: 10, max: 26)),
+                    border: Border.all(
+                      color: themePalette.primaryAccent.withValues(alpha: 0.48),
+                      width: scale.scale(1.3, min: 1.0, max: 2.4),
                     ),
-                  ],
-                ),
-                child: Text(
-                  _timeStr,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: scale.scale(58, min: 38, max: 108),
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: scale.scale(3.5, min: 2.0, max: 6.5),
-                    shadows: [
-                      Shadow(
-                        color: themePalette.primaryAccent,
-                        blurRadius: scale.scale(18, min: 12, max: 36),
+                    boxShadow: [
+                      BoxShadow(
+                        color: themePalette.glowAccent.withValues(alpha: 0.18),
+                        blurRadius: scale.scale(16, min: 8, max: 28),
                       ),
-                      const Shadow(
-                        color: Colors.black87,
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        provider.hijriDate,
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: scale.scale(38, min: 22, max: 72),
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          height: 1.12,
+                          shadows: [
+                            Shadow(
+                              color: themePalette.primaryAccent.withValues(alpha: 0.45),
+                              blurRadius: 10,
+                            ),
+                            const Shadow(
+                              color: Colors.black87,
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.center,
                       ),
+                      if (provider.settings.showGregorianDate &&
+                          provider.gregorianDate.isNotEmpty) ...[
+                        SizedBox(height: scale.scale(2, min: 1, max: 5)),
+                        Text(
+                          provider.gregorianDate,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: scale.scale(25, min: 15, max: 46),
+                            fontWeight: FontWeight.w700,
+                            color: themePalette.primaryAccent,
+                            height: 1.15,
+                            shadows: const [
+                              Shadow(
+                                color: Colors.black54,
+                                blurRadius: 4,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          textDirection: TextDirection.rtl,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                      if (occasionBanner != null) ...[
+                        SizedBox(height: scale.scale(2, min: 1, max: 4)),
+                        Text(
+                          occasionBanner,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: scale.scale(16, min: 11, max: 28),
+                            color: AppTheme.goldLight,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textDirection: TextDirection.rtl,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -576,7 +623,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
             ),
           ),
 
-          // Hijri Date, Occasion, & Action Buttons
+          // Left (RTL end): High-Contrast Digital Clock + Compact Primary Action Buttons
           Flexible(
             flex: 3,
             fit: FlexFit.loose,
@@ -588,102 +635,68 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (provider.settings.watchFaceTemplate != 'grandClock') ...[
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: scale.scale(20, min: 12, max: 40),
+                          vertical: scale.scale(4, min: 2, max: 10),
+                        ),
+                        decoration: BoxDecoration(
+                          color: themePalette.backgroundTop.withValues(alpha: 0.80),
+                          borderRadius: BorderRadius.circular(scale.scale(16, min: 12, max: 28)),
+                          border: Border.all(
+                            color: themePalette.borderSoft,
+                            width: scale.scale(1.4, min: 1.0, max: 2.8),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: themePalette.glowAccent,
+                              blurRadius: scale.scale(20, min: 12, max: 40),
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          _timeStr,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: scale.scale(54, min: 34, max: 100),
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: scale.scale(2.8, min: 1.6, max: 5.5),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            shadows: [
+                              Shadow(
+                                color: themePalette.primaryAccent,
+                                blurRadius: scale.scale(16, min: 10, max: 32),
+                              ),
+                              const Shadow(
+                                color: Colors.black87,
+                                blurRadius: 10,
+                                offset: Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: scale.scale(12, min: 6, max: 22)),
+                    ],
                     _HeaderNavActionButton(
                       icon: Icons.settings,
                       label: 'الإعدادات',
                       tooltip: 'الإعدادات وضبط المواقيت (M / F1)',
                       scale: scale,
+                      palette: themePalette,
                       onPressed: () => _openSettings(context),
                     ),
-                    SizedBox(width: scale.scale(6, min: 4, max: 12)),
-                    _HeaderNavActionButton(
-                      icon: Icons.self_improvement,
-                      label: 'الأذكار',
-                      tooltip: 'أذكار ما بعد الصلاة (F2 / 5)',
-                      scale: scale,
-                      onPressed: () => provider.triggerAdhkarOnDemand(),
-                    ),
-                    SizedBox(width: scale.scale(6, min: 4, max: 12)),
-                    _HeaderNavActionButton(
-                      icon: Icons.auto_stories,
-                      label: 'الأدعية والخطوط',
-                      tooltip: 'معرض الأدعية والخطوط الإسلامية (D)',
-                      scale: scale,
-                      onPressed: () => _openDuaShowcase(context),
-                    ),
-                    SizedBox(width: scale.scale(6, min: 4, max: 12)),
+                    SizedBox(width: scale.scale(8, min: 5, max: 14)),
                     _HeaderNavActionButton(
                       icon: Icons.qr_code_2,
                       label: 'التحكم (QR)',
                       tooltip: 'التحكم اللاسلكي والاقتران بالهاتف (Q)',
                       scale: scale,
+                      palette: themePalette,
                       onPressed: () => _openQrPairing(context),
-                    ),
-                    SizedBox(width: scale.scale(6, min: 4, max: 12)),
-                    _HeaderNavActionButton(
-                      icon: Icons.tune,
-                      label: 'المحاكاة',
-                      tooltip: 'محاكاة الحالات والمناسبات (T / S)',
-                      scale: scale,
-                      onPressed: () => _openSimulationDialog(context),
-                    ),
-                    SizedBox(width: scale.scale(12, min: 8, max: 20)),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          provider.hijriDate,
-                          style: TextStyle(
-                            fontFamily: 'Amiri',
-                            fontSize: scale.scale(25, min: 16, max: 46),
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                            shadows: const [
-                              Shadow(
-                                color: Colors.black54,
-                                blurRadius: 6,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          textDirection: TextDirection.rtl,
-                        ),
-                        if (provider.settings.showGregorianDate &&
-                            provider.gregorianDate.isNotEmpty) ...[
-                          SizedBox(height: scale.scale(2, min: 1, max: 4)),
-                          Text(
-                            provider.gregorianDate,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: scale.scale(17, min: 11, max: 30),
-                              fontWeight: FontWeight.w600,
-                              color: themePalette.primaryAccent.withValues(alpha: 0.95),
-                              shadows: const [
-                                Shadow(
-                                  color: Colors.black54,
-                                  blurRadius: 4,
-                                  offset: Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            textDirection: TextDirection.rtl,
-                          ),
-                        ],
-                        if (occasionBanner != null) ...[
-                          SizedBox(height: scale.scale(2, min: 1, max: 4)),
-                          Text(
-                            occasionBanner,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: scale.scale(15, min: 10, max: 26),
-                              color: AppTheme.goldLight,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            textDirection: TextDirection.rtl,
-                          ),
-                        ],
-                      ],
                     ),
                   ],
                 ),
@@ -732,7 +745,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         ? 'صلاة الجمعة'
         : nextPrayer.nameAr;
     String gaugeSubtitle = 'حتى $nextPrayerTitle';
-    String gaugeCenterLabel = DisplayProvider.formatDuration(countdown);
+    String gaugeCenterLabel = _formatSmartCountdown(countdown);
     double gaugeProgress = progress;
 
     if (provider.isRamadan) {
@@ -741,7 +754,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         final fastingRemaining = schedule.maghrib.difference(effectiveNow);
         if (!fastingRemaining.isNegative) {
           gaugeSubtitle = 'متبقي على موعد الإفطار (المغرب)';
-          gaugeCenterLabel = DisplayProvider.formatDuration(fastingRemaining);
+          gaugeCenterLabel = _formatSmartCountdown(fastingRemaining);
           final fastingTotal = schedule.maghrib.difference(schedule.fajr);
           if (fastingTotal.inSeconds > 0) {
             gaugeProgress = (effectiveNow.difference(schedule.fajr).inSeconds /
@@ -757,7 +770,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         final eidRemaining = schedule.eidPrayer.difference(effectiveNow);
         if (!eidRemaining.isNegative && eidRemaining.inHours < 12) {
           gaugeSubtitle = 'حتى صلاة العيد المبارك';
-          gaugeCenterLabel = DisplayProvider.formatDuration(eidRemaining);
+          gaugeCenterLabel = _formatSmartCountdown(eidRemaining);
         } else {
           gaugeSubtitle = 'عيد مبارك وتقبل الله طاعتكم';
         }
@@ -839,95 +852,103 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         final scale = ScreenScale.of(context, customScale: provider.settings.uiScaleFactor);
         final minCol = scale.scaleLayout(180, min: 110);
         final colWidth = (constraints.maxWidth * 0.28).clamp(minCol, scale.is4k ? 700.0 : 420.0);
-        final minCard = scale.scaleLayout(160, min: 100);
-        final cardWidth = (colWidth * 0.88).clamp(minCard, scale.is4k ? 580.0 : 340.0);
         final maxCenterWidth = constraints.maxWidth - (colWidth * 2);
         final maxSide = (maxCenterWidth < constraints.maxHeight ? maxCenterWidth : constraints.maxHeight);
-        final minGauge = scale.scaleLayout(200, min: 140);
-        final gaugeSize = (maxSide * 0.82).clamp(minGauge, scale.is4k ? 1000.0 : 520.0);
+        final minGauge = scale.scaleLayout(180, min: 130);
+        final safeMaxGauge = (maxSide * 0.94).clamp(minGauge, scale.is4k ? 1080.0 : 620.0);
+        final gaugeSize = (maxSide * 0.80 * provider.settings.uiScaleFactor)
+            .clamp(minGauge, safeMaxGauge);
 
-        return Row(
-          children: [
-            // Left prayer cards
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: scale.scale(16, min: 10, max: 32)),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: leftPrayers.map((p) {
-                    final t = schedule.getTime(p);
-                    final timeStr =
-                        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-                    final isFajr = p == Prayer.fajr;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: scale.scale(3, min: 1, max: 6)),
-                        child: PrayerCardWidget(
-                          prayerNameAr: _getPrayerDisplayName(provider, p),
-                          time: timeStr,
-                          isActive: currentPrayer == p,
-                          isNext: nextPrayer == p,
-                          width: cardWidth,
-                          palette: themePalette,
-                          auxiliaryLabel:
-                              showFastingTimes && isFajr ? 'الإمساك' : null,
-                          auxiliaryTime:
-                              showFastingTimes && isFajr ? schedule.imsakFormatted : null,
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: scale.scale(12, min: 6, max: 24),
+            vertical: scale.scale(6, min: 3, max: 12),
+          ),
+          child: Row(
+            children: [
+              // Left prayer cards
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: scale.scale(10, min: 6, max: 20)),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: leftPrayers.map((p) {
+                      final t = schedule.getTime(p);
+                      final timeStr =
+                          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+                      final isFajr = p == Prayer.fajr;
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: scale.scale(4, min: 2, max: 8)),
+                          child: PrayerCardWidget(
+                            prayerNameAr: _getPrayerDisplayName(provider, p),
+                            time: timeStr,
+                            iqamahTime: _getIqamahTimeStr(provider, schedule, p),
+                            isActive: currentPrayer == p,
+                            isNext: nextPrayer == p,
+                            expandWidth: true,
+                            palette: themePalette,
+                            auxiliaryLabel:
+                                showFastingTimes && isFajr ? 'الإمساك' : null,
+                            auxiliaryTime:
+                                showFastingTimes && isFajr ? schedule.imsakFormatted : null,
+                          ),
                         ),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ),
-            ),
-            // Central Astrolabe Gauge
-            Expanded(
-              flex: 3,
-              child: Center(
-                child: CircularGaugeWidget(
-                  progress: gaugeProgress,
-                  centerLabel: gaugeCenterLabel,
-                  subtitle: gaugeSubtitle,
-                  size: gaugeSize,
-                  palette: themePalette,
+              // Central Astrolabe Gauge
+              Expanded(
+                flex: 3,
+                child: Center(
+                  child: CircularGaugeWidget(
+                    progress: gaugeProgress,
+                    centerLabel: gaugeCenterLabel,
+                    subtitle: gaugeSubtitle,
+                    size: gaugeSize,
+                    palette: themePalette,
+                  ),
                 ),
               ),
-            ),
-            // Right prayer cards
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: scale.scale(16, min: 10, max: 32)),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: rightPrayers.map((p) {
-                    final t = schedule.getTime(p);
-                    final timeStr =
-                        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-                    final isMaghrib = p == Prayer.maghrib;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: scale.scale(3, min: 1, max: 6)),
-                        child: PrayerCardWidget(
-                          prayerNameAr: _getPrayerDisplayName(provider, p),
-                          time: timeStr,
-                          isActive: currentPrayer == p,
-                          isNext: nextPrayer == p,
-                          width: cardWidth,
-                          palette: themePalette,
-                          auxiliaryLabel:
-                              showFastingTimes && isMaghrib ? 'الإفطار' : null,
-                          auxiliaryTime:
-                              showFastingTimes && isMaghrib ? schedule.iftarFormatted : null,
+              // Right prayer cards
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: scale.scale(10, min: 6, max: 20)),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: rightPrayers.map((p) {
+                      final t = schedule.getTime(p);
+                      final timeStr =
+                          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+                      final isMaghrib = p == Prayer.maghrib;
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: scale.scale(4, min: 2, max: 8)),
+                          child: PrayerCardWidget(
+                            prayerNameAr: _getPrayerDisplayName(provider, p),
+                            time: timeStr,
+                            iqamahTime: _getIqamahTimeStr(provider, schedule, p),
+                            isActive: currentPrayer == p,
+                            isNext: nextPrayer == p,
+                            expandWidth: true,
+                            palette: themePalette,
+                            auxiliaryLabel:
+                                showFastingTimes && isMaghrib ? 'الإفطار' : null,
+                            auxiliaryTime:
+                                showFastingTimes && isMaghrib ? schedule.iftarFormatted : null,
+                          ),
                         ),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -957,7 +978,17 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       builder: (context, constraints) {
         final scale = ScreenScale.of(context, customScale: provider.settings.uiScaleFactor);
         final isNarrowGrid = scale.isNarrow || constraints.maxWidth < 1200;
-        final upperGaugeSize = (constraints.maxHeight * (isNarrowGrid ? 0.38 : 0.44)).clamp(160.0, scale.is4k ? 550.0 : 360.0);
+        final maxUpperGauge = (constraints.maxHeight * (isNarrowGrid ? 0.44 : 0.50))
+            .clamp(160.0, scale.is4k ? 600.0 : 420.0);
+        final upperGaugeSize = (constraints.maxHeight *
+                (isNarrowGrid ? 0.39 : 0.45) *
+                provider.settings.uiScaleFactor)
+            .clamp(140.0, maxUpperGauge);
+        final nextTime = schedule.getTime(nextPrayer);
+        final nextTimeStr =
+            '${nextTime.hour.toString().padLeft(2, '0')}:${nextTime.minute.toString().padLeft(2, '0')}';
+        final nextIqamahTimeStr = _getIqamahTimeStr(provider, schedule, nextPrayer);
+        final nextIqamahMin = _iqamahMinutesFor(provider, nextPrayer);
 
         Widget buildPrayerCard(Prayer p) {
           final t = schedule.getTime(p);
@@ -968,14 +999,16 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           return Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: scale.scale(4, min: 2, max: 8),
-                vertical: isNarrowGrid ? scale.scale(2, min: 1, max: 4) : 0,
+                horizontal: scale.scale(5, min: 2, max: 10),
+                vertical: isNarrowGrid ? scale.scale(3, min: 1, max: 5) : 0,
               ),
               child: PrayerCardWidget(
                 prayerNameAr: _getPrayerDisplayName(provider, p),
                 time: timeStr,
+                iqamahTime: _getIqamahTimeStr(provider, schedule, p),
                 isActive: currentPrayer == p,
                 isNext: nextPrayer == p,
+                expandWidth: true,
                 palette: themePalette,
                 auxiliaryLabel: showFastingTimes
                     ? (isFajr ? 'الإمساك' : (isMagMaghrib ? 'الإفطار' : null))
@@ -995,71 +1028,163 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           ),
           child: Column(
             children: [
-              // Top countdown & gauge showcase
+              // Top countdown & next-prayer showcase (zero duplicate countdown)
               Expanded(
                 flex: isNarrowGrid ? 4 : 5,
                 child: Row(
                   children: [
-                    // Next prayer spotlight card
+                    // Next prayer spotlight card (Name + Exact Adhan Time + Iqamah delay)
                     Expanded(
                       flex: 3,
                       child: Container(
                         margin: EdgeInsets.all(scale.scale(8, min: 4, max: 14)),
-                        padding: EdgeInsets.all(scale.scale(16, min: 12, max: 28)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: scale.scale(28, min: 14, max: 48),
+                          vertical: scale.scale(16, min: 10, max: 28),
+                        ),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topRight,
                             end: Alignment.bottomLeft,
                             colors: [
-                              themePalette.primaryAccent.withValues(alpha: 0.20),
-                              themePalette.backgroundTop.withValues(alpha: 0.85),
+                              themePalette.primaryAccent.withValues(alpha: 0.16),
+                              themePalette.cardBg.withValues(alpha: 0.85),
+                              themePalette.backgroundTop.withValues(alpha: 0.92),
                             ],
                           ),
-                          borderRadius: BorderRadius.circular(scale.scale(18, min: 12, max: 28)),
-                          border: Border.all(color: themePalette.primaryAccent, width: 1.8),
+                          borderRadius: BorderRadius.circular(scale.scale(22, min: 14, max: 32)),
+                          border: Border.all(
+                            color: themePalette.primaryAccent.withValues(alpha: 0.85),
+                            width: 1.8,
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: themePalette.glowAccent,
-                              blurRadius: 18,
+                              blurRadius: 22,
                             ),
                           ],
                         ),
                         child: Center(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Column(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text(
-                                  'الصلاة القادمة: صلاة ${(provider.isFriday && nextPrayer == Prayer.dhuhr) ? 'الجمعة' : nextPrayer.nameAr}',
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: scale.scale(22, min: 16, max: 36),
-                                    fontWeight: FontWeight.bold,
-                                    color: themePalette.primaryAccent,
-                                  ),
-                                  textDirection: TextDirection.rtl,
+                                // Right side (RTL): Prayer title + Iqamah badge
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: scale.scale(14, min: 10, max: 24),
+                                        vertical: scale.scale(4, min: 2, max: 8),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: themePalette.primaryAccent.withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: themePalette.primaryAccent.withValues(alpha: 0.65),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '✦ الصلاة القادمة',
+                                        style: TextStyle(
+                                          fontFamily: 'Cairo',
+                                          fontSize: scale.scale(26, min: 15, max: 44),
+                                          fontWeight: FontWeight.w700,
+                                          color: themePalette.primaryAccent,
+                                        ),
+                                        textDirection: TextDirection.rtl,
+                                      ),
+                                    ),
+                                    SizedBox(height: scale.scale(12, min: 6, max: 20)),
+                                    Text(
+                                      'صلاة ${(provider.isFriday && nextPrayer == Prayer.dhuhr) ? 'الجمعة' : nextPrayer.nameAr}',
+                                      style: TextStyle(
+                                        fontFamily: 'Amiri',
+                                        fontSize: scale.scale(76, min: 36, max: 136),
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                        height: 1.08,
+                                      ),
+                                      textDirection: TextDirection.rtl,
+                                    ),
+                                    if (nextIqamahTimeStr != null) ...[
+                                      SizedBox(height: scale.scale(10, min: 5, max: 16)),
+                                      Text(
+                                        nextIqamahMin != null
+                                            ? 'الإقامة: $nextIqamahTimeStr (+$nextIqamahMin د)'
+                                            : 'الإقامة: $nextIqamahTimeStr',
+                                        style: TextStyle(
+                                          fontFamily: 'Cairo',
+                                          fontSize: scale.scale(26, min: 14, max: 44),
+                                          fontWeight: FontWeight.w600,
+                                          color: themePalette.textSecondary,
+                                          fontFeatures: const [FontFeature.tabularFigures()],
+                                        ),
+                                        textDirection: TextDirection.rtl,
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                SizedBox(height: scale.scale(8, min: 4, max: 14)),
-                                Text(
-                                  gaugeCenterLabel,
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: scale.scale(42, min: 28, max: 72),
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    letterSpacing: 2,
+                                SizedBox(width: scale.scale(48, min: 22, max: 84)),
+                                // Vertical gold separator
+                                Container(
+                                  width: 2.5,
+                                  height: scale.scale(160, min: 80, max: 260),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        themePalette.primaryAccent.withValues(alpha: 0.85),
+                                        Colors.transparent,
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                SizedBox(height: scale.scale(6, min: 2, max: 10)),
-                                Text(
-                                  gaugeSubtitle,
-                                  style: TextStyle(
-                                    fontFamily: 'Cairo',
-                                    fontSize: scale.scale(16, min: 12, max: 24),
-                                    color: themePalette.textSecondary,
-                                  ),
-                                  textDirection: TextDirection.rtl,
+                                SizedBox(width: scale.scale(48, min: 22, max: 84)),
+                                // Left side (RTL): Exact Adhan Time
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'موعد الأذان',
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: scale.scale(24, min: 14, max: 40),
+                                        fontWeight: FontWeight.w600,
+                                        color: themePalette.textSecondary,
+                                      ),
+                                      textDirection: TextDirection.rtl,
+                                    ),
+                                    Text(
+                                      nextTimeStr,
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: scale.scale(112, min: 48, max: 196),
+                                        fontWeight: FontWeight.w900,
+                                        color: themePalette.primaryAccent,
+                                        height: 1.05,
+                                        letterSpacing: 2,
+                                        fontFeatures: const [FontFeature.tabularFigures()],
+                                        shadows: [
+                                          Shadow(
+                                            color: themePalette.primaryAccent.withValues(alpha: 0.45),
+                                            blurRadius: 20,
+                                          ),
+                                          const Shadow(
+                                            color: Colors.black87,
+                                            blurRadius: 10,
+                                            offset: Offset(0, 3),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -1067,16 +1192,14 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         ),
                       ),
                     ),
-                    // Central circular gauge
+                    // Central circular gauge (owns live countdown)
                     Expanded(
                       flex: 2,
                       child: Center(
                         child: CircularGaugeWidget(
                           progress: gaugeProgress,
                           centerLabel: gaugeCenterLabel,
-                          subtitle: (provider.isFriday && nextPrayer == Prayer.dhuhr)
-                              ? 'الجمعة'
-                              : nextPrayer.nameAr,
+                          subtitle: gaugeSubtitle,
                           size: upperGaugeSize,
                           palette: themePalette,
                         ),
@@ -1147,78 +1270,111 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = ScreenScale.of(context, customScale: provider.settings.uiScaleFactor);
-        final gaugeSize = (constraints.maxHeight * (scale.isCompact ? 0.42 : 0.48)).clamp(160.0, scale.is4k ? 600.0 : 380.0);
+        final maxGrandGauge = (constraints.maxHeight * (scale.isCompact ? 0.52 : 0.58))
+            .clamp(170.0, scale.is4k ? 700.0 : 460.0);
+        final gaugeSize = (constraints.maxHeight *
+                (scale.isCompact ? 0.46 : 0.52) *
+                provider.settings.uiScaleFactor)
+            .clamp(150.0, maxGrandGauge);
 
-        return Row(
-          children: [
-            // Left: Grand Clock & Astrolabe Gauge Focus
-            Expanded(
-              flex: 4,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: scale.scale(24, min: 14, max: 40)),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Big Digital Time Card
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: scale.scale(32, min: 20, max: 60),
-                        vertical: scale.scale(12, min: 8, max: 24),
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            themePalette.cardBackground,
-                            themePalette.backgroundTop.withValues(alpha: 0.9),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(scale.scale(24, min: 16, max: 36)),
-                        border: Border.all(color: themePalette.primaryAccent, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: themePalette.glowAccent,
-                            blurRadius: 24,
-                            spreadRadius: 2,
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: scale.scale(18, min: 10, max: 36),
+            vertical: scale.scale(8, min: 4, max: 16),
+          ),
+          child: Row(
+            children: [
+              // Hero Clock & Astrolabe Countdown Column
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: scale.scale(16, min: 8, max: 32)),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Majestic Digital Time Card (single clock on grandClock)
+                      Flexible(
+                        flex: 3,
+                        child: Center(
+                          child: Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: scale.scale(28, min: 16, max: 56),
+                              vertical: scale.scale(10, min: 6, max: 22),
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: [
+                                  themePalette.cardBackground,
+                                  themePalette.backgroundTop.withValues(alpha: 0.92),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(scale.scale(24, min: 16, max: 36)),
+                              border: Border.all(color: themePalette.primaryAccent, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: themePalette.glowAccent,
+                                  blurRadius: 26,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _timeStr,
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: scale.scale(118, min: 56, max: 200),
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: 4,
+                                  height: 1.05,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                  shadows: [
+                                    Shadow(
+                                      color: themePalette.primaryAccent.withValues(alpha: 0.5),
+                                      blurRadius: 22,
+                                    ),
+                                    const Shadow(
+                                      color: Colors.black87,
+                                      blurRadius: 12,
+                                      offset: Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _timeStr,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: scale.scale(68, min: 44, max: 120),
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 4,
+                      SizedBox(height: scale.scale(12, min: 6, max: 22)),
+                      // Generous Circular Countdown Gauge
+                      Flexible(
+                        flex: 5,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: CircularGaugeWidget(
+                              progress: gaugeProgress,
+                              centerLabel: gaugeCenterLabel,
+                              subtitle: gaugeSubtitle,
+                              size: gaugeSize,
+                              palette: themePalette,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: scale.scale(16, min: 10, max: 28)),
-                    // Circular countdown gauge
-                    CircularGaugeWidget(
-                      progress: gaugeProgress,
-                      centerLabel: gaugeCenterLabel,
-                      subtitle: gaugeSubtitle,
-                      size: gaugeSize,
-                      palette: themePalette,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            // Right: Prayer Timetable Column
-            Expanded(
-              flex: 3,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: scale.scale(18, min: 10, max: 32),
-                  vertical: scale.isCompact
-                      ? scale.scale(4, min: 2, max: 8)
-                      : scale.scale(10, min: 6, max: 18),
-                ),
+              SizedBox(width: scale.scale(12, min: 6, max: 24)),
+              // Full-width Horizontal Prayer Timetable Column
+              Expanded(
+                flex: 4,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: allPrayers.map((p) {
@@ -1231,14 +1387,17 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       child: Padding(
                         padding: EdgeInsets.symmetric(
                           vertical: scale.isCompact
-                              ? scale.scale(1, min: 0.5, max: 2)
-                              : scale.scale(2, min: 1, max: 4),
+                              ? scale.scale(2, min: 1, max: 4)
+                              : scale.scale(4, min: 2, max: 7),
                         ),
                         child: PrayerCardWidget(
                           prayerNameAr: _getPrayerDisplayName(provider, p),
                           time: timeStr,
+                          iqamahTime: _getIqamahTimeStr(provider, schedule, p),
                           isActive: currentPrayer == p,
                           isNext: nextPrayer == p,
+                          expandWidth: true,
+                          horizontalLayout: true,
                           palette: themePalette,
                           auxiliaryLabel: showFastingTimes
                               ? (isFajr ? 'الإمساك' : (isMaghrib ? 'الإفطار' : null))
@@ -1252,8 +1411,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   }).toList(),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -1278,14 +1437,14 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         final scale = ScreenScale.of(context, customScale: provider.settings.uiScaleFactor);
         final minCol = scale.scaleLayout(180, min: 110);
         final colWidth = (constraints.maxWidth * 0.28).clamp(minCol, scale.is4k ? 700.0 : 420.0);
-        final minCard = scale.scaleLayout(160, min: 100);
-        final cardWidth = (colWidth * 0.88).clamp(minCard, scale.is4k ? 580.0 : 340.0);
         final crownHeight = scale.scaleLayout(55, min: 35, max: 80);
         final availableHeight = (constraints.maxHeight - crownHeight).clamp(100.0, constraints.maxHeight);
         final maxCenterWidth = constraints.maxWidth - (colWidth * 2);
         final maxSide = (maxCenterWidth < availableHeight ? maxCenterWidth : availableHeight);
-        final minGauge = scale.scaleLayout(200, min: 140);
-        final gaugeSize = (maxSide * 0.78).clamp(minGauge, scale.is4k ? 950.0 : 480.0);
+        final minGauge = scale.scaleLayout(180, min: 130);
+        final safeMaxGauge = (maxSide * 0.92).clamp(minGauge, scale.is4k ? 1040.0 : 580.0);
+        final gaugeSize = (maxSide * 0.78 * provider.settings.uiScaleFactor)
+            .clamp(minGauge, safeMaxGauge);
 
         return Container(
           margin: EdgeInsets.symmetric(
@@ -1366,9 +1525,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                 child: PrayerCardWidget(
                                   prayerNameAr: _getPrayerDisplayName(provider, p),
                                   time: timeStr,
+                                  iqamahTime: _getIqamahTimeStr(provider, schedule, p),
                                   isActive: currentPrayer == p,
                                   isNext: nextPrayer == p,
-                                  width: cardWidth,
+                                  expandWidth: true,
                                   palette: themePalette,
                                   auxiliaryLabel:
                                       showFastingTimes && isFajr ? 'الإمساك' : null,
@@ -1412,9 +1572,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                 child: PrayerCardWidget(
                                   prayerNameAr: _getPrayerDisplayName(provider, p),
                                   time: timeStr,
+                                  iqamahTime: _getIqamahTimeStr(provider, schedule, p),
                                   isActive: currentPrayer == p,
                                   isNext: nextPrayer == p,
-                                  width: cardWidth,
+                                  expandWidth: true,
                                   palette: themePalette,
                                   auxiliaryLabel:
                                       showFastingTimes && isMaghrib ? 'الإفطار' : null,
@@ -1456,6 +1617,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       fontKey: provider.settings.islamicFont,
       height: scale.scale(52, min: 42, max: 92),
       fontSize: scale.scale(26, min: 19, max: 46),
+      palette: themePalette,
     );
   }
 
@@ -1484,6 +1646,39 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       return 'الجمعة';
     }
     return p.nameAr;
+  }
+
+  String _formatSmartCountdown(Duration d) {
+    if (d.isNegative) return '00:00';
+    if (d.inHours == 0) {
+      final m = d.inMinutes.toString().padLeft(2, '0');
+      final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+      return '$m:$s';
+    }
+    return DisplayProvider.formatDuration(d);
+  }
+
+  String? _getIqamahTimeStr(
+    DisplayProvider provider,
+    PrayerSchedule schedule,
+    Prayer p,
+  ) {
+    if (p == Prayer.sunrise) return null;
+    final formatted = provider.settings.iqamahDelays.formatIqamahTime(
+      p,
+      schedule.getTime(p),
+      isFriday: provider.isFriday,
+    );
+    return formatted.isEmpty ? null : formatted;
+  }
+
+  int? _iqamahMinutesFor(DisplayProvider provider, Prayer p) {
+    if (p == Prayer.sunrise) return null;
+    final delays = provider.settings.iqamahDelays;
+    if (delays.getFixedTimeFor(p, isFriday: provider.isFriday) != null) {
+      return null;
+    }
+    return delays.getDelayFor(p, isFriday: provider.isFriday);
   }
 
   Widget _buildOccasionBanner(IslamicOccasion occ, PrayerSchedule? schedule) {
@@ -1567,6 +1762,7 @@ class _HeaderNavActionButton extends StatefulWidget {
   final String label;
   final String tooltip;
   final ScreenScale scale;
+  final ThemePalette palette;
   final VoidCallback onPressed;
 
   const _HeaderNavActionButton({
@@ -1574,6 +1770,7 @@ class _HeaderNavActionButton extends StatefulWidget {
     required this.label,
     required this.tooltip,
     required this.scale,
+    required this.palette,
     required this.onPressed,
   });
 
@@ -1618,23 +1815,23 @@ class _HeaderNavActionButtonState extends State<_HeaderNavActionButton> {
               ),
               decoration: BoxDecoration(
                 color: active
-                    ? AppTheme.goldPrimary.withValues(alpha: 0.25)
-                    : AppTheme.emeraldMid.withValues(alpha: 0.85),
+                    ? widget.palette.primaryAccent.withValues(alpha: 0.25)
+                    : widget.palette.bgLight.withValues(alpha: 0.88),
                 borderRadius: BorderRadius.circular(
                   widget.scale.scale(10, min: 8, max: 16),
                 ),
                 border: Border.all(
                   color: _isFocused
-                      ? AppTheme.focusBorder
+                      ? widget.palette.primaryAccent
                       : (active
-                          ? AppTheme.goldPrimary
-                          : AppTheme.goldDim.withValues(alpha: 0.55)),
+                          ? widget.palette.primaryAccent
+                          : widget.palette.goldDim.withValues(alpha: 0.55)),
                   width: _isFocused ? 2.2 : 1.1,
                 ),
                 boxShadow: _isFocused
                     ? [
                         BoxShadow(
-                          color: AppTheme.goldPrimary.withValues(alpha: 0.6),
+                          color: widget.palette.primaryAccent.withValues(alpha: 0.6),
                           blurRadius: 12,
                           spreadRadius: 1,
                         ),

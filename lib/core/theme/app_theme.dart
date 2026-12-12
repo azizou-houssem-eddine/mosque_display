@@ -84,6 +84,39 @@ class AppTheme {
   // --- Visual Watch Face Themes Catalog ---
   static const List<ThemePalette> availableThemes = [
     ThemePalette(
+      key: 'kiswahBlack',
+      nameAr: 'سواد الكسوة الشريفة (الافتراضي)',
+      descriptionAr: 'أسود كعبة مطفأ OLED مع تطريز الذهب الخالص وتباين فائق للمساجد',
+      bgDeep: Color(0xFF040406),
+      bgMid: Color(0xFF0B0B0F),
+      bgLight: Color(0xFF17171D),
+      goldPrimary: Color(0xFFF2C94C),
+      goldAccent: Color(0xFFD4AF37),
+      goldDim: Color(0xFFA9882B),
+      goldLight: Color(0xFFFCE588),
+      cardBg: Color(0xFF121217),
+      backgroundGradient: RadialGradient(
+        center: Alignment.center,
+        radius: 1.15,
+        colors: [Color(0xFF111116), Color(0xFF020203)],
+      ),
+      cardGradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF18181F), Color(0xFF0B0B0E)],
+      ),
+      cardActiveGradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF2D230E), Color(0xFF140F05)],
+      ),
+      cardNextGradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF201A0C), Color(0xFF0E0C06)],
+      ),
+    ),
+    ThemePalette(
       key: 'royalEmerald',
       nameAr: 'الزمرد الملكي',
       descriptionAr: 'الأخضر المسجدي الجزائري العريق مع الذهب الملكي المضيء',
@@ -180,39 +213,6 @@ class AppTheme {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [Color(0xFF262D3A), Color(0xFF141820)],
-      ),
-    ),
-    ThemePalette(
-      key: 'kiswahBlack',
-      nameAr: 'الكسوة الشريفة',
-      descriptionAr: 'أسود كعبة مطفأ OLED مع تطريز الذهب الخالص',
-      bgDeep: Color(0xFF000000),
-      bgMid: Color(0xFF0A0A0A),
-      bgLight: Color(0xFF181818),
-      goldPrimary: Color(0xFFE5C058),
-      goldAccent: Color(0xFFC7A23E),
-      goldDim: Color(0xFFA68429),
-      goldLight: Color(0xFFF9E79F),
-      cardBg: Color(0xFF111111),
-      backgroundGradient: RadialGradient(
-        center: Alignment.center,
-        radius: 1.2,
-        colors: [Color(0xFF0F0F0F), Color(0xFF000000)],
-      ),
-      cardGradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF181818), Color(0xFF090909)],
-      ),
-      cardActiveGradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF2C2410), Color(0xFF161208)],
-      ),
-      cardNextGradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF201B0C), Color(0xFF100E06)],
       ),
     ),
   ];

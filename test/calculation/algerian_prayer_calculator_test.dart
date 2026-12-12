@@ -23,10 +23,25 @@ void main() {
 
       expect(formatTime(schedule.fajr), equals('05:21'), reason: 'Fajr mismatch for Alger');
       expect(formatTime(schedule.sunrise), equals('06:47'), reason: 'Sunrise mismatch for Alger');
-      expect(formatTime(schedule.dhuhr), equals('12:36'), reason: 'Dhuhr mismatch for Alger (+1 min safety)');
-      expect(formatTime(schedule.asr), equals('15:54'), reason: 'Asr mismatch for Alger (Maliki m=1)');
-      expect(formatTime(schedule.maghrib), equals('18:24'), reason: 'Maghrib mismatch for Alger');
-      expect(formatTime(schedule.isha), equals('19:45'), reason: 'Isha mismatch for Alger (17.0°)');
+      expect(formatTime(schedule.dhuhr), equals('12:37'), reason: 'Dhuhr mismatch for Alger (+1 min MARW safety)');
+      expect(formatTime(schedule.asr), equals('15:53'), reason: 'Asr mismatch for Alger (Maliki m=1, +1 min)');
+      expect(formatTime(schedule.maghrib), equals('18:28'), reason: 'Maghrib mismatch for Alger (+4 min MARW safety)');
+      expect(formatTime(schedule.isha), equals('19:46'), reason: 'Isha mismatch for Alger (17.0°, +1 min)');
+    });
+
+    test('Wilaya 16 - Alger matches printed MARW Jumada al-Ula 1448 (2026-10-16) timetable', () {
+      final alger = algerianWilayas.firstWhere((w) => w.code == 16);
+      final schedule = AlgerianPrayerCalculator.calculateForWilaya(
+        wilaya: alger,
+        date: DateTime(2026, 10, 16),
+      );
+
+      expect(formatTime(schedule.fajr), equals('05:30'));
+      expect(formatTime(schedule.sunrise), equals('06:56'));
+      expect(formatTime(schedule.dhuhr), equals('12:34'));
+      expect(formatTime(schedule.asr), equals('15:43'));
+      expect(formatTime(schedule.maghrib), equals('18:14'));
+      expect(formatTime(schedule.isha), equals('19:32'));
     });
 
     test('Wilaya 31 - Oran (وهران) matches official Ministry timetable', () {
@@ -38,10 +53,10 @@ void main() {
 
       expect(formatTime(schedule.fajr), equals('05:37'), reason: 'Fajr mismatch for Oran');
       expect(formatTime(schedule.sunrise), equals('07:01'), reason: 'Sunrise mismatch for Oran');
-      expect(formatTime(schedule.dhuhr), equals('12:51'), reason: 'Dhuhr mismatch for Oran');
+      expect(formatTime(schedule.dhuhr), equals('12:52'), reason: 'Dhuhr mismatch for Oran');
       expect(formatTime(schedule.asr), equals('16:09'), reason: 'Asr mismatch for Oran');
-      expect(formatTime(schedule.maghrib), equals('18:39'), reason: 'Maghrib mismatch for Oran');
-      expect(formatTime(schedule.isha), equals('19:59'), reason: 'Isha mismatch for Oran');
+      expect(formatTime(schedule.maghrib), equals('18:43'), reason: 'Maghrib mismatch for Oran');
+      expect(formatTime(schedule.isha), equals('20:00'), reason: 'Isha mismatch for Oran');
     });
 
     test('Wilaya 25 - Constantine (قسنطينة) matches official Ministry timetable', () {
@@ -53,10 +68,10 @@ void main() {
 
       expect(formatTime(schedule.fajr), equals('05:07'), reason: 'Fajr mismatch for Constantine');
       expect(formatTime(schedule.sunrise), equals('06:33'), reason: 'Sunrise mismatch for Constantine');
-      expect(formatTime(schedule.dhuhr), equals('12:22'), reason: 'Dhuhr mismatch for Constantine');
-      expect(formatTime(schedule.asr), equals('15:40'), reason: 'Asr mismatch for Constantine');
-      expect(formatTime(schedule.maghrib), equals('18:10'), reason: 'Maghrib mismatch for Constantine');
-      expect(formatTime(schedule.isha), equals('19:30'), reason: 'Isha mismatch for Constantine');
+      expect(formatTime(schedule.dhuhr), equals('12:23'), reason: 'Dhuhr mismatch for Constantine');
+      expect(formatTime(schedule.asr), equals('15:39'), reason: 'Asr mismatch for Constantine');
+      expect(formatTime(schedule.maghrib), equals('18:14'), reason: 'Maghrib mismatch for Constantine');
+      expect(formatTime(schedule.isha), equals('19:31'), reason: 'Isha mismatch for Constantine');
     });
 
     test('Wilaya 30 - Ouargla (ورقلة) matches official Ministry timetable', () {
@@ -68,10 +83,10 @@ void main() {
 
       expect(formatTime(schedule.fajr), equals('05:15'), reason: 'Fajr mismatch for Ouargla');
       expect(formatTime(schedule.sunrise), equals('06:36'), reason: 'Sunrise mismatch for Ouargla');
-      expect(formatTime(schedule.dhuhr), equals('12:27'), reason: 'Dhuhr mismatch for Ouargla');
+      expect(formatTime(schedule.dhuhr), equals('12:28'), reason: 'Dhuhr mismatch for Ouargla');
       expect(formatTime(schedule.asr), equals('15:47'), reason: 'Asr mismatch for Ouargla');
-      expect(formatTime(schedule.maghrib), equals('18:17'), reason: 'Maghrib mismatch for Ouargla');
-      expect(formatTime(schedule.isha), equals('19:34'), reason: 'Isha mismatch for Ouargla');
+      expect(formatTime(schedule.maghrib), equals('18:21'), reason: 'Maghrib mismatch for Ouargla');
+      expect(formatTime(schedule.isha), equals('19:35'), reason: 'Isha mismatch for Ouargla');
     });
 
     test('Geographical East-to-West gradient holds strictly across Algeria', () {
@@ -202,9 +217,9 @@ void main() {
       expect(schedule.fajr.hour, equals(5));
       expect(schedule.fajr.minute, equals(21));
       expect(schedule.dhuhr.hour, equals(12));
-      expect(schedule.dhuhr.minute, equals(36));
+      expect(schedule.dhuhr.minute, equals(37));
       expect(schedule.asr.hour, equals(15));
-      expect(schedule.asr.minute, equals(54));
+      expect(schedule.asr.minute, equals(53));
     });
 
     test('Applies communal calibration offsets on top of repository schedule', () async {

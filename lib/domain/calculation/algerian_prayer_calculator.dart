@@ -5,24 +5,28 @@ import '../../data/models/wilaya.dart';
 /// Calculation engine for Algerian prayer times following official standards
 /// set by the Ministry of Religious Affairs and Wakfs (MARW / CRAAG).
 ///
-/// Implements AlAdhan Method ID 19 parameters:
+/// Implements AlAdhan Method ID 19 parameters calibrated to official MARW / CRAAG printed timetables:
 /// - Fajr: 18.0° solar depression angle
-/// - Isha: 17.0° solar depression angle
+/// - Isha: 17.0° solar depression angle (+1 min ministerial safety margin)
 /// - Madhab: Maliki standard (shadow factor = 1.0, Madhab.shafi in adhan)
-/// - Dhuhr & Maghrib: Astronomical transit and sunset with ministerial safety margins
-/// - Asr: Calibrated to Algerian ministerial standards (lat >= 36° +2 min, lat < 36° +1 min)
+/// - Dhuhr: Astronomical transit +1 min zawal safety margin
+/// - Asr: +1 min ministerial calibration
+/// - Maghrib: Astronomical sunset +4 min MARW/CRAAG safety & horizon margin (never early)
 /// - Timezone: Constant UTC+1 (West Africa Time, DST abolished since 1981)
 class AlgerianPrayerCalculator {
   /// Algerian national standard timezone offset: UTC+1
   static const Duration algerianTimeZoneOffset = Duration(hours: 1);
 
-  /// Builds CalculationParameters conforming to Algerian Method 19 standards.
+  /// Builds CalculationParameters conforming to official Algerian MARW / CRAAG standards.
   static CalculationParameters getAlgerianParameters({double latitude = 36.7538}) {
     final params = CalculationParameters(fajrAngle: 18.0, ishaAngle: 17.0);
     params.madhab = Madhab.shafi; // Maliki / Shafi factor = 1.0
     params.highLatitudeRule = HighLatitudeRule.middle_of_the_night;
-    // Ministerial Asr calibration:
-    params.adjustments.asr = latitude >= 36.0 ? 2 : 1;
+    // Official MARW / CRAAG ministerial precautionary margins:
+    params.adjustments.dhuhr = 1;
+    params.adjustments.asr = 1;
+    params.adjustments.maghrib = 4;
+    params.adjustments.isha = 1;
     return params;
   }
 

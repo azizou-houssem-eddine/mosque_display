@@ -699,5 +699,76 @@ void main() {
         expect(find.byType(SimulationControlDialog), findsNothing);
       },
     );
+
+    testWidgets(
+      'SettingsScreen 2-pane D-pad navigation moves Sidebar -> Content on ArrowLeft and Content -> Sidebar on ArrowRight without focus loss',
+      (tester) async {
+        tester.view.physicalSize = const Size(1920, 1080);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final provider = DisplayProvider(
+          prayerRepo: repo,
+          initialSettings: const MosqueSettings(remoteAdminEnabled: false),
+        );
+        await provider.init();
+        addTearDown(provider.dispose);
+
+        await tester.pumpWidget(
+          _wrapWithApp(const SettingsScreen(), provider: provider),
+        );
+        await tester.pumpAndSettle();
+
+        // Focus 'تأخير الإقامة' in the sidebar and press ArrowLeft to enter _IqamahPage
+        final iqamahSidebar = Focus.of(tester.element(find.text('تأخير الإقامة')));
+        iqamahSidebar.requestFocus();
+        await tester.pumpAndSettle();
+        expect(iqamahSidebar.hasPrimaryFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pumpAndSettle();
+
+        // Focus must land directly on the first stepper ('الفجر'), NOT on an invisible root Focus
+        final fajrStepperFocus = Focus.of(tester.element(find.text('الفجر')));
+        expect(
+          fajrStepperFocus.hasPrimaryFocus,
+          isTrue,
+          reason: 'ArrowLeft from sidebar item must focus first setting control in active page',
+        );
+
+        // Return to sidebar via the header 'القائمة' chip
+        final returnChipFocus = Focus.of(tester.element(find.text('القائمة')));
+        returnChipFocus.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(
+          iqamahSidebar.hasPrimaryFocus,
+          isTrue,
+          reason: 'Activating/ArrowRight on القائمة chip must return focus to active sidebar tab',
+        );
+
+        // Switch to 'صلاة الجماعة', focus ToggleRow, press ArrowRight -> snaps back to sidebar
+        final blackoutSidebar = Focus.of(tester.element(find.text('صلاة الجماعة')));
+        blackoutSidebar.requestFocus();
+        await tester.pumpAndSettle();
+
+        final toggleFocus = Focus.of(
+          tester.element(find.text('وضع خافت (بدلاً من الإسود الكامل)')),
+        );
+        toggleFocus.requestFocus();
+        await tester.pump();
+        expect(toggleFocus.hasPrimaryFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(
+          blackoutSidebar.hasPrimaryFocus,
+          isTrue,
+          reason: 'ArrowRight from content pane control must return focus to active sidebar item',
+        );
+      },
+    );
   });
 }

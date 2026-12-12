@@ -1,5 +1,28 @@
 import 'package:flutter/widgets.dart';
 
+/// Inherited scope that propagates the user's `uiScaleFactor` setting (0.80–1.30)
+/// to every `ScreenScale.of(context)` call across the entire widget tree.
+class UiScaleScope extends InheritedWidget {
+  final double scaleFactor;
+
+  const UiScaleScope({
+    super.key,
+    required this.scaleFactor,
+    required super.child,
+  });
+
+  static double maybeOf(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<UiScaleScope>()
+            ?.scaleFactor ??
+        1.0;
+  }
+
+  @override
+  bool updateShouldNotify(covariant UiScaleScope oldWidget) =>
+      oldWidget.scaleFactor != scaleFactor;
+}
+
 /// Responsive screen scaling engine for TV displays (720p HD Ready, 1080p Full HD, 4K Ultra HD).
 /// Calibrated for distant 10-15m mosque viewing readability without clipping across diverse
 /// aspect ratios (16:9, 16:10, 4:3, 21:9).
@@ -16,10 +39,11 @@ class ScreenScale {
 
   factory ScreenScale.of(BuildContext context, {double? customScale}) {
     final size = MediaQuery.sizeOf(context);
+    final effectiveScale = customScale ?? UiScaleScope.maybeOf(context);
     return ScreenScale(
       width: size.width,
       height: size.height,
-      customScale: customScale ?? 1.0,
+      customScale: effectiveScale,
     );
   }
 
