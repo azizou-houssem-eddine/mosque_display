@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mosque_display/core/providers/display_provider.dart';
@@ -39,8 +40,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
-        expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
-        expect(find.textContaining('المغرب'), findsWidgets);
+        expect(find.text('إقامة صلاة المغرب بعد :'), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_giant_countdown')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_prayer_strip')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_strip_fajr')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_strip_dhuhr')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_strip_asr')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_strip_maghrib')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_strip_isha')), findsOneWidget);
       },
     );
   });
@@ -65,8 +72,9 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
-        expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
-        expect(find.textContaining('المغرب'), findsWidgets);
+        expect(find.text('حان الآن موعد أذان المغرب'), findsOneWidget);
+        expect(find.text('اللهُ أَكْبَرُ'), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_prayer_strip')), findsOneWidget);
       },
     );
   });

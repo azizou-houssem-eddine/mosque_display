@@ -44,7 +44,7 @@ class MosqueSettings {
     this.islamicFont = 'amiriQuran',
     this.tickerCategory = 'all',
     this.showFastingTimes = true,
-    this.watchFaceTemplate = 'classicAstrolabe',
+    this.watchFaceTemplate = 'mosqueWall',
     this.colorTheme = 'kiswahBlack',
     this.uiScaleFactor = 1.0,
     this.showSeconds = true,
@@ -185,7 +185,7 @@ class MosqueSettings {
       tickerCategory: (json['tickerCategory'] as String?) ?? 'all',
       showFastingTimes: (json['showFastingTimes'] as bool?) ?? true,
       watchFaceTemplate:
-          (json['watchFaceTemplate'] as String?) ?? 'classicAstrolabe',
+          (json['watchFaceTemplate'] as String?) ?? 'mosqueWall',
       colorTheme: (json['colorTheme'] as String?) ?? 'kiswahBlack',
       uiScaleFactor:
           ((json['uiScaleFactor'] as num?)?.toDouble() ?? 1.0).clamp(0.75, 1.25),

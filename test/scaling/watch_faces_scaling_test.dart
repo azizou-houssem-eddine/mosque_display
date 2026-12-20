@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mosque_display/core/providers/display_provider.dart';
@@ -10,6 +11,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const watchFaces = [
+    'mosqueWall',
     'classicAstrolabe',
     'modernHorizontal',
     'grandClock',
@@ -43,7 +45,12 @@ void main() {
           await tester.pump(const Duration(milliseconds: 500));
 
           // Verifications
-          expect(find.byType(PrayerCardWidget), findsNWidgets(6));
+          if (template == 'mosqueWall') {
+            expect(find.byKey(const Key('mosque_wall_hero_clock')), findsOneWidget);
+            expect(find.byKey(const Key('mosque_wall_countdown_pill')), findsOneWidget);
+          } else {
+            expect(find.byType(PrayerCardWidget), findsNWidgets(6));
+          }
           expect(find.text('الفجر'), findsAtLeastNWidgets(1));
           expect(find.text('الظهر'), findsAtLeastNWidgets(1));
           expect(find.text('العصر'), findsAtLeastNWidgets(1));

@@ -250,9 +250,14 @@ void main() {
 
         expect(tester.takeException(), isNull,
             reason: 'IqamahCountdownScreen must not overflow on ${res.width}x${res.height}');
-        expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
-        expect(find.text('إِقَامَةُ صَلَاةِ المغرب'), findsOneWidget);
-        expect(find.text('يُرْجَى وَضْعُ الهَوَاتِفِ عَلَى الوَضْعِ الصَّامِتِ'), findsOneWidget);
+        expect(find.text('إقامة صلاة المغرب بعد :'), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_giant_countdown')), findsOneWidget);
+        expect(find.byKey(const Key('iqamah_prayer_strip')), findsOneWidget);
+        expect(find.text('05:20'), findsOneWidget);
+        expect(find.text('12:35'), findsOneWidget);
+        expect(find.text('15:50'), findsOneWidget);
+        expect(find.text('18:20'), findsOneWidget);
+        expect(find.text('19:45'), findsOneWidget);
       }
 
       tester.view.resetPhysicalSize();

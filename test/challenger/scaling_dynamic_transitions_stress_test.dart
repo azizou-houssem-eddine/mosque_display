@@ -217,7 +217,8 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.byType(IqamahCountdownScreen), findsOneWidget);
-          expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
+          expect(find.text('حان الآن موعد أذان المغرب'), findsOneWidget);
+          expect(find.text('اللهُ أَكْبَرُ'), findsOneWidget);
           expectZeroLayoutOverflow(tester, reason: 'Adhan Alert on $res');
           overflowTracker.assertZeroOverflow('$res Adhan Alert');
 
@@ -230,7 +231,9 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.byType(IqamahCountdownScreen), findsOneWidget);
-          expect(find.text('حَتَّى الإِقَامَةِ'), findsOneWidget);
+          expect(find.text('إقامة صلاة المغرب بعد :'), findsOneWidget);
+          expect(find.byKey(const Key('iqamah_giant_countdown')), findsOneWidget);
+          expect(find.byKey(const Key('iqamah_prayer_strip')), findsOneWidget);
           expectZeroLayoutOverflow(tester, reason: 'Iqamah Countdown on $res');
           overflowTracker.assertZeroOverflow('$res Iqamah Countdown');
 
@@ -332,7 +335,7 @@ void main() {
           expectZeroLayoutOverflow(tester, reason: 'Ramadan modernHorizontal on $res');
           overflowTracker.assertZeroOverflow('$res Ramadan Standard');
 
-          // Transition to Iqamah Countdown (showing Ramadan fasting supplication)
+          // Transition to Iqamah Countdown (high-visibility giant-digit layout)
           provider.simulateDisplayState(
             DisplayState.iqamahCountdown,
             prayer: Prayer.maghrib,
@@ -341,7 +344,9 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.byType(IqamahCountdownScreen), findsOneWidget);
-          expect(find.textContaining('رَمَضَانَ'), findsWidgets);
+          expect(find.text('إقامة صلاة المغرب بعد :'), findsOneWidget);
+          expect(find.byKey(const Key('iqamah_giant_countdown')), findsOneWidget);
+          expect(find.byKey(const Key('iqamah_prayer_strip')), findsOneWidget);
           expectZeroLayoutOverflow(tester, reason: 'Ramadan Iqamah on $res');
           overflowTracker.assertZeroOverflow('$res Ramadan Iqamah');
 
@@ -423,10 +428,11 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));
 
-          expect(find.textContaining('تَكْبِيرَاتُ'), findsOneWidget);
-          expect(find.textContaining('وَلِلَّهِ الْحَمْدُ'), findsOneWidget);
-          expectZeroLayoutOverflow(tester, reason: 'Eid Takbirat on $res');
-          overflowTracker.assertZeroOverflow('$res Eid Takbirat');
+          expect(find.text('إقامة صلاة الفجر بعد :'), findsOneWidget);
+          expect(find.byKey(const Key('iqamah_giant_countdown')), findsOneWidget);
+          expect(find.byKey(const Key('iqamah_prayer_strip')), findsOneWidget);
+          expectZeroLayoutOverflow(tester, reason: 'Eid Iqamah on $res');
+          overflowTracker.assertZeroOverflow('$res Eid Iqamah');
         },
       );
     }

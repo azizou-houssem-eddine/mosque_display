@@ -78,11 +78,11 @@ class _CircularGaugeWidgetState extends State<CircularGaugeWidget>
       builder: (context, child) {
         final glowScale = isPulsing ? _pulseAnim.value : 1.0;
         final outerRadius = (widget.size / 2 - 10).clamp(20.0, double.infinity);
-        final trackWidth = outerRadius * 0.125;
+        final trackWidth = outerRadius * 0.10;
         final innerDialRadius =
-            (outerRadius - trackWidth - 12).clamp(20.0, outerRadius);
-        final safeInnerWidth = (innerDialRadius * 2 * 0.84).clamp(60.0, widget.size * 0.68);
-        final safeInnerHeight = (innerDialRadius * 2 * 0.78).clamp(60.0, widget.size * 0.64);
+            (outerRadius - trackWidth - 10).clamp(20.0, outerRadius);
+        final safeInnerWidth = (innerDialRadius * 2 * 0.90).clamp(60.0, widget.size * 0.78);
+        final safeInnerHeight = (innerDialRadius * 2 * 0.84).clamp(60.0, widget.size * 0.72);
 
         return SizedBox(
           width: widget.size,
@@ -156,8 +156,8 @@ class _CircularGaugeWidgetState extends State<CircularGaugeWidget>
                           widget.centerLabel,
                           style: TextStyle(
                             fontFamily: 'Cairo',
-                            fontSize: widget.size * 0.175,
-                            fontWeight: FontWeight.w800,
+                            fontSize: widget.size * 0.24,
+                            fontWeight: FontWeight.w900,
                             color: Colors.white,
                             height: 1.08,
                             letterSpacing: (widget.size * 0.004).clamp(1.0, 3.0),

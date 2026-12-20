@@ -169,6 +169,7 @@ void main() {
       await provider.init();
 
       final templates = [
+        'mosqueWall',
         'classicAstrolabe',
         'modernHorizontal',
         'grandClock',

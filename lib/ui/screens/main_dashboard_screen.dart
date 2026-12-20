@@ -526,9 +526,12 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
             ),
           ),
 
-          // Center: Prominent 15m-Readable Hijri & Gregorian Date Display
+          // Center: Prominent 20m-Readable Hijri & Gregorian Date Display
           Flexible(
-            flex: 3,
+            flex: (provider.settings.watchFaceTemplate == 'mosqueWall' ||
+                    provider.settings.watchFaceTemplate == 'grandClock')
+                ? 5
+                : 4,
             fit: FlexFit.loose,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: scale.scale(10, min: 4, max: 18)),
@@ -536,7 +539,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 fit: BoxFit.scaleDown,
                 child: Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: scale.scale(24, min: 14, max: 44),
+                    horizontal: scale.scale(30, min: 16, max: 52),
                     vertical: scale.scale(6, min: 4, max: 14),
                   ),
                   decoration: BoxDecoration(
@@ -561,10 +564,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         provider.hijriDate,
                         style: TextStyle(
                           fontFamily: 'Amiri',
-                          fontSize: scale.scale(38, min: 22, max: 72),
-                          fontWeight: FontWeight.w700,
+                          fontSize: scale.scale(52, min: 28, max: 96),
+                          fontWeight: FontWeight.w800,
                           color: Colors.white,
-                          height: 1.12,
+                          height: 1.08,
                           shadows: [
                             Shadow(
                               color: themePalette.primaryAccent.withValues(alpha: 0.45),
@@ -587,10 +590,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                           provider.gregorianDate,
                           style: TextStyle(
                             fontFamily: 'Cairo',
-                            fontSize: scale.scale(25, min: 15, max: 46),
+                            fontSize: scale.scale(34, min: 18, max: 62),
                             fontWeight: FontWeight.w700,
                             color: themePalette.primaryAccent,
-                            height: 1.15,
+                            height: 1.12,
                             shadows: const [
                               Shadow(
                                 color: Colors.black54,
@@ -635,7 +638,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (provider.settings.watchFaceTemplate != 'grandClock') ...[
+                    if (provider.settings.watchFaceTemplate != 'grandClock' &&
+                        provider.settings.watchFaceTemplate != 'mosqueWall') ...[
                       Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: scale.scale(20, min: 12, max: 40),
@@ -781,6 +785,17 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
 
     final template = provider.settings.watchFaceTemplate;
     switch (template) {
+      case 'mosqueWall':
+        return _buildMosqueWallBody(
+          provider,
+          schedule,
+          themePalette,
+          currentPrayer,
+          nextPrayer,
+          gaugeCenterLabel,
+          gaugeSubtitle,
+          showFastingTimes,
+        );
       case 'modernHorizontal':
         return _buildModernHorizontalBody(
           provider,
@@ -831,6 +846,318 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
           showFastingTimes,
         );
     }
+  }
+
+  /// High-visibility Mosque Wall watch face modeled on real mihrab TV displays.
+  /// Giant edge-to-edge live clock, large next-prayer countdown pill, and bold
+  /// 6-prayer bottom bar with high-contrast yellow active highlight for 25m+ reading.
+  Widget _buildMosqueWallBody(
+    DisplayProvider provider,
+    PrayerSchedule schedule,
+    ThemePalette themePalette,
+    Prayer? currentPrayer,
+    Prayer nextPrayer,
+    String gaugeCenterLabel,
+    String gaugeSubtitle,
+    bool showFastingTimes,
+  ) {
+    final allPrayers = [
+      Prayer.fajr,
+      Prayer.sunrise,
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = ScreenScale.of(
+          context,
+          customScale: provider.settings.uiScaleFactor,
+        );
+        final isNarrowGrid = scale.isNarrow || constraints.maxWidth < 1100;
+        final timeParts = _timeStr.split(':');
+
+        Widget buildWallTile(Prayer p) {
+          final t = schedule.getTime(p);
+          final timeStr =
+              '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+          final isActive = currentPrayer == p;
+          final isNext = nextPrayer == p;
+          final iqamahStr = _getIqamahTimeStr(provider, schedule, p);
+          final isFajr = p == Prayer.fajr;
+          final isMaghrib = p == Prayer.maghrib;
+          final auxLabel = showFastingTimes
+              ? (isFajr ? 'الإمساك' : (isMaghrib ? 'الإفطار' : null))
+              : null;
+          final auxTime = showFastingTimes
+              ? (isFajr
+                  ? schedule.imsakFormatted
+                  : (isMaghrib ? schedule.iftarFormatted : null))
+              : null;
+
+          final bgColor = isActive
+              ? const Color(0xFFFACC15)
+              : isNext
+                  ? themePalette.primaryAccent.withValues(alpha: 0.16)
+                  : Colors.white.withValues(alpha: 0.05);
+          final borderColor = isActive
+              ? const Color(0xFFFACC15)
+              : isNext
+                  ? themePalette.primaryAccent
+                  : Colors.white.withValues(alpha: 0.14);
+          final nameColor = isActive
+              ? Colors.black
+              : isNext
+                  ? themePalette.goldLight
+                  : Colors.white.withValues(alpha: 0.85);
+          final digitColor = isActive
+              ? Colors.black
+              : isNext
+                  ? themePalette.primaryAccent
+                  : Colors.white;
+
+          return Expanded(
+            child: Container(
+              key: Key('mosque_wall_tile_${p.name}'),
+              margin: EdgeInsets.symmetric(
+                horizontal: scale.scale(6, min: 3, max: 12),
+                vertical: isNarrowGrid ? scale.scale(4, min: 2, max: 8) : 0,
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: scale.scale(10, min: 6, max: 20),
+                vertical: scale.scale(10, min: 4, max: 18),
+              ),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius:
+                    BorderRadius.circular(scale.scale(18, min: 10, max: 28)),
+                border: Border.all(
+                  color: borderColor,
+                  width: isActive || isNext ? 2.4 : 1.0,
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _getPrayerDisplayName(provider, p),
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: scale.scale(42, min: 22, max: 76),
+                        fontWeight: FontWeight.w800,
+                        color: nameColor,
+                        height: 1.05,
+                      ),
+                      textDirection: TextDirection.rtl,
+                    ),
+                    SizedBox(height: scale.scale(4, min: 2, max: 8)),
+                    Text(
+                      timeStr,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: scale.scale(96, min: 44, max: 168),
+                        fontWeight: FontWeight.w900,
+                        color: digitColor,
+                        height: 0.98,
+                        letterSpacing: 1.5,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (iqamahStr != null && iqamahStr.isNotEmpty) ...[
+                      SizedBox(height: scale.scale(4, min: 2, max: 8)),
+                      Text(
+                        'الإقامة $iqamahStr',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: scale.scale(24, min: 13, max: 42),
+                          fontWeight: FontWeight.w700,
+                          color: isActive
+                              ? Colors.black.withValues(alpha: 0.80)
+                              : themePalette.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ],
+                    if (auxLabel != null && auxTime != null) ...[
+                      SizedBox(height: scale.scale(2, min: 1, max: 6)),
+                      Text(
+                        '$auxLabel $auxTime',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: scale.scale(20, min: 11, max: 34),
+                          fontWeight: FontWeight.w700,
+                          color: isActive
+                              ? Colors.black87
+                              : themePalette.primaryAccent,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        const heroClockStyle = TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 340,
+          fontWeight: FontWeight.w900,
+          height: 0.92,
+          fontFeatures: [FontFeature.tabularFigures()],
+        );
+
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: scale.scale(24, min: 10, max: 48),
+            vertical: scale.scale(10, min: 4, max: 20),
+          ),
+          child: Column(
+            children: [
+              // ── 1. GIANT Edge-to-Edge Live Clock ───────────────────────────
+              Expanded(
+                flex: isNarrowGrid ? 4 : 5,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        key: const Key('mosque_wall_hero_clock'),
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          for (int i = 0; i < timeParts.length; i++) ...[
+                            Text(
+                              timeParts[i],
+                              style: heroClockStyle.copyWith(
+                                color: i == 2
+                                    ? Colors.white.withValues(alpha: 0.72)
+                                    : Colors.white,
+                                fontSize: i == 2 ? 240 : 340,
+                              ),
+                            ),
+                            if (i < timeParts.length - 1)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                child: Text(
+                                  ':',
+                                  style: heroClockStyle.copyWith(
+                                    color: const Color(0xFF38BDF8),
+                                    fontSize: i == 1 ? 240 : 340,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // ── 2. High-Contrast Next-Prayer Countdown Pill ────────────────
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: scale.scale(10, min: 4, max: 18),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    key: const Key('mosque_wall_countdown_pill'),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: scale.scale(36, min: 18, max: 64),
+                      vertical: scale.scale(10, min: 5, max: 18),
+                    ),
+                    decoration: BoxDecoration(
+                      color: themePalette.primaryAccent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(
+                        scale.scale(20, min: 12, max: 32),
+                      ),
+                      border: Border.all(
+                        color: themePalette.primaryAccent.withValues(alpha: 0.75),
+                        width: 2.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          gaugeSubtitle,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: scale.scale(44, min: 22, max: 76),
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                          textDirection: TextDirection.rtl,
+                        ),
+                        SizedBox(width: scale.scale(24, min: 12, max: 40)),
+                        Text(
+                          gaugeCenterLabel,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: scale.scale(56, min: 28, max: 96),
+                            fontWeight: FontWeight.w900,
+                            color: const Color(0xFFFACC15),
+                            letterSpacing: 2,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // ── 3. Giant 6-Prayer Bottom Bar (Row on wide, 2x3 on 4:3) ────
+              Expanded(
+                flex: isNarrowGrid ? 5 : 4,
+                child: isNarrowGrid
+                    ? Column(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                buildWallTile(Prayer.fajr),
+                                buildWallTile(Prayer.sunrise),
+                                buildWallTile(Prayer.dhuhr),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                buildWallTile(Prayer.asr),
+                                buildWallTile(Prayer.maghrib),
+                                buildWallTile(Prayer.isha),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: allPrayers.map(buildWallTile).toList(),
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildClassicAstrolabeBody(

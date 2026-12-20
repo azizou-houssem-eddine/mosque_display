@@ -165,11 +165,11 @@ class PrayerCardWidget extends StatelessWidget {
             ),
       padding: EdgeInsets.symmetric(
         vertical: horizontalLayout
-            ? scale.scale(8, min: 4, max: 16)
-            : scale.scale(12, min: 7, max: 24),
+            ? scale.scale(6, min: 3, max: 14)
+            : scale.scale(8, min: 4, max: 18),
         horizontal: horizontalLayout
-            ? scale.scale(18, min: 12, max: 32)
-            : scale.scale(12, min: 8, max: 22),
+            ? scale.scale(16, min: 10, max: 28)
+            : scale.scale(10, min: 6, max: 18),
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(scale.scale(16, min: 12, max: 28)),
@@ -238,7 +238,7 @@ class PrayerCardWidget extends StatelessWidget {
                           prayerNameAr,
                           style: TextStyle(
                             fontFamily: 'Cairo',
-                            fontSize: scale.scale(40, min: 22, max: 72),
+                            fontSize: scale.scale(46, min: 26, max: 82),
                             fontWeight: isActive
                                 ? FontWeight.w800
                                 : isNext
@@ -349,8 +349,8 @@ class PrayerCardWidget extends StatelessWidget {
                         time,
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          fontSize: scale.scale(58, min: 30, max: 108),
-                          fontWeight: FontWeight.w800,
+                          fontSize: scale.scale(70, min: 36, max: 126),
+                          fontWeight: FontWeight.w900,
                           letterSpacing: scale.scale(1.4, min: 1.0, max: 2.6),
                           fontFeatures: const [FontFeature.tabularFigures()],
                           color: isActive
@@ -387,19 +387,21 @@ class PrayerCardWidget extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Uniform-height top status badge area (keeps prayer names aligned without visual noise)
-                  SizedBox(
-                    height: badgeHeight,
-                    child: Center(child: statusBadge ?? const SizedBox.shrink()),
-                  ),
-                  SizedBox(height: scale.scale(4, min: 2, max: 8)),
+                  // Render status badge only when active/next so inactive cards give max height to digits
+                  if (statusBadge != null) ...[
+                    SizedBox(
+                      height: badgeHeight,
+                      child: Center(child: statusBadge),
+                    ),
+                    SizedBox(height: scale.scale(2, min: 1, max: 6)),
+                  ],
 
                   // Prayer Name
                   Text(
                     prayerNameAr,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: scale.scale(38, min: 22, max: 72),
+                      fontSize: scale.scale(44, min: 26, max: 84),
                       fontWeight: isActive
                           ? FontWeight.w800
                           : isNext
@@ -446,7 +448,7 @@ class PrayerCardWidget extends StatelessWidget {
                   // Delicate Islamic hairline divider
                   Container(
                     width: scale.scale(140, min: 70, max: 240),
-                    margin: EdgeInsets.symmetric(vertical: scale.scale(6, min: 3, max: 12)),
+                    margin: EdgeInsets.symmetric(vertical: scale.scale(3, min: 2, max: 8)),
                     height: 1.5,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -468,9 +470,9 @@ class PrayerCardWidget extends StatelessWidget {
                     time,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: scale.scale(68, min: 34, max: 128),
-                      fontWeight: FontWeight.w800,
-                      height: 1.05,
+                      fontSize: scale.scale(82, min: 42, max: 152),
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
                       letterSpacing: scale.scale(1.8, min: 1.0, max: 3.2),
                       fontFeatures: const [FontFeature.tabularFigures()],
                       color: isActive
